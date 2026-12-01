@@ -350,9 +350,11 @@ const DB = {
     }
     if (n) this.speichern();
   },
+  // Erinnern lässt sich erst, nachdem wirklich eine Nachricht an die Hausverwaltung gegangen ist
+  hvNachrichtRaus(m) { return m.verlauf.some(v => v.art === 'hm' && /an die Hausverwaltung (gemeldet|gesendet)/.test(v.text)); },
   // Erinnerungen für die Hausmeisterei: gemeldet, aber seit X Tagen nichts von der HV
   faelligeHvErinnerungen() {
-    return this.d.meldungen.filter(m => m.status === 'gemeldet' && !m.hvErinnerungPause
+    return this.d.meldungen.filter(m => m.status === 'gemeldet' && !m.hvErinnerungPause && this.hvNachrichtRaus(m)
       && m.letzteHvAktion && m.letzteHvAktion + m.hvErinnerungTage * TAG <= this.jetzt());
   },
 };

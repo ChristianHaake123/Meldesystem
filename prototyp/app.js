@@ -290,8 +290,7 @@ function ansichtMeldung() {
           <div class="row" style="margin-top:10px">${m.anhaenge.length ? `<button type="button" class="btn small" data-a="anhwahl" data-v="${m.id}">📎 Einzelne Anhänge mitsenden</button><span class="hint" id="anhinfo"></span>` : ''}
             <button class="btn primary" style="margin-left:auto">Senden</button></div></form></details>
         <label>Nummer der Hausverwaltung</label><input type="text" data-c="hmhvnr" data-id="${m.id}" value="${esc(m.hvNr)}" placeholder="z. B. HV-12345">
-        <label>Erinnern, wenn die HV sich nicht meldet</label>
-        ${m.letzteHvAktion ? `<div data-hmtage="${m.id}">${tageRegler('tage', m.hvErinnerungTage)}</div><label class="haken"><input type="checkbox" data-c="hmpause" data-id="${m.id}" ${m.hvErinnerungPause ? 'checked' : ''}> Erinnerung pausieren</label>` : '<p class="hint">Lässt sich einstellen, sobald die Meldung an die Hausverwaltung gegangen ist.</p>'}</div>
+        ${DB.hvNachrichtRaus(m) ? `<label>Erinnern, wenn die HV sich nicht meldet</label><div data-hmtage="${m.id}">${tageRegler('tage', m.hvErinnerungTage)}</div><label class="haken"><input type="checkbox" data-c="hmpause" data-id="${m.id}" ${m.hvErinnerungPause ? 'checked' : ''}> Erinnerung pausieren</label>` : ''}</div>
 
       <div class="card karte" id="k-gespraech"><div class="karten-titel">📞 Gesprächsprotokoll</div>
         ${gespraeche.map(x => `<div class="eintrag"><div><strong>${esc(x.mit)}</strong> · ${zeit(x.zeit)}${x.tel ? `<br><span class="telnr">${esc(x.tel)}</span> <button type="button" class="btn small" data-a="kopiere" data-v="${esc(x.tel)}">📋 Kopieren</button>` : ''}<div class="text">${esc(x.text)}</div><span class="hint">eingetragen von ${esc(x.wer)}</span></div></div>`).join('')}
