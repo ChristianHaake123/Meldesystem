@@ -726,3 +726,32 @@ textarea { overflow: hidden; resize: none; transition: height .2s ease; }
 @media print { body.nur-zus #druckbereich .zb-quint, body.nur-zus #druckbereich .zb-faden, body.nur-zus #druckbereich .zb-reaktion { background: none; border: 1px solid #999; break-inside: avoid; } }
 
 .zb-quint-text { white-space: pre-line; }
+
+/* ---------- Plus-Knöpfe einheitlich, Kreuz rechts oben, getönte Nachrichten-Pillen ---------- */
+.plus { padding: 0; }
+/* Das Plus besteht aus zwei Balken, nicht aus einem Schriftzeichen: sitzt so in jedem Browser exakt mittig */
+.plus span { position: relative; display: block; width: 20px; height: 20px; margin: 0; font-size: 0; line-height: 0; transition: transform .25s; }
+.plus span::before, .plus span::after { content: ''; position: absolute; left: 0; top: 50%; width: 100%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: currentColor; }
+.plus span::after { transform: rotate(90deg); }
+.plus.klein { width: 44px; height: 44px; margin-left: 0; align-self: center; box-shadow: var(--shadow-up); }
+.plus.klein span { width: 18px; height: 18px; }
+.plus:hover span { transform: rotate(90deg); }
+.plus.on span { transform: rotate(45deg); }
+.personkarte.on, .personkarte.fest { padding-right: 38px; }
+.personkarte .kartenkreuz { top: 6px; right: 6px; margin-top: 0; width: 24px; height: 24px; font-size: 12px; }
+.karte details.klapp.ton-gruen > summary { background: color-mix(in srgb, var(--ok) 20%, var(--bg)); border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.karte details.klapp.ton-orange > summary { background: color-mix(in srgb, var(--d2) 20%, var(--bg)); border-color: color-mix(in srgb, var(--d2) 55%, transparent); }
+.karte details.klapp.ton-blau > summary { background: color-mix(in srgb, var(--d3) 20%, var(--bg)); border-color: color-mix(in srgb, var(--d3) 55%, transparent); }
+.karte details.klapp.ton-gruen[open] > summary { background: color-mix(in srgb, var(--ok) 34%, var(--bg)); }
+.karte details.klapp.ton-orange[open] > summary { background: color-mix(in srgb, var(--d2) 34%, var(--bg)); }
+.karte details.klapp.ton-blau[open] > summary { background: color-mix(in srgb, var(--d3) 34%, var(--bg)); }
+.karte details.klapp[class*="ton-"][open] { border-radius: 16px; padding-bottom: 4px; }
+
+/* ---------- Telefonnummern und Adressen: ein Klick kopiert ---------- */
+.kopier { display: inline; padding: 0 3px; margin: 0 -1px; border: 0; border-bottom: 1.5px dashed color-mix(in srgb, var(--primary-el) 70%, transparent); border-radius: 4px 4px 0 0; background: none; color: inherit; font: inherit; cursor: copy; white-space: nowrap; transition: background .15s; }
+.kopier::after { content: ' 📋'; font-size: .8em; opacity: .55; }
+.kopier:hover, .kopier:focus-visible { background: color-mix(in srgb, var(--primary-el) 22%, transparent); outline: none; }
+.kopier:hover::after { opacity: 1; }
+.kopier:active { background: color-mix(in srgb, var(--ok) 35%, transparent); }
+.kopier.telnr { font-size: 17.5px; font-weight: 700; }
+@media print { .kopier { border: 0; } .kopier::after { content: ''; } }

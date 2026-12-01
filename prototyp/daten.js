@@ -350,6 +350,12 @@ const DB = {
     }
     if (n) this.speichern();
   },
+  // Nachrichten an weitere Personen (Firma, Gutachter, Nachbarhaus …), bei denen die Antwort überfällig ist
+  faelligeWeitere() {
+    const l = [];
+    for (const m of this.d.meldungen) if (m.status !== 'erledigt') for (const w of m.weitere || []) if (!w.erledigt && w.erinnern && w.zeit + w.tage * TAG <= this.jetzt()) l.push({ m, w });
+    return l;
+  },
   // Erinnern lässt sich erst, nachdem wirklich eine Nachricht an die Hausverwaltung gegangen ist
   hvNachrichtRaus(m) { return m.verlauf.some(v => v.art === 'hm' && /an die Hausverwaltung (gemeldet|gesendet)/.test(v.text)); },
   // Erinnerungen für die Hausmeisterei: gemeldet, aber seit X Tagen nichts von der HV
