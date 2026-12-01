@@ -97,6 +97,9 @@ const dateiFeld = text => `<div class="drops"><label class="drop"><input type="f
 const SPRACHE = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // ---------- Navigation ----------
+// Handy-Ansicht: gleiche Regel wie im Stylesheet
+const HANDY = matchMedia('(max-width: 820px)');
+HANDY.addEventListener('change', () => zeichneNav());
 function zeichneNav() {
   const p = ich();
   if (!p.hausmeisterei && S.modus === 'hm') { S.modus = 'mieter'; S.ansicht = 'meine'; }
@@ -110,11 +113,12 @@ function zeichneNav() {
   const nav = (ansicht, icon, text, zahl, alarm) => `<button class="nav-item ${S.ansicht === ansicht ? 'on' : ''}" data-a="gehe" data-v="${ansicht}"><span><span class="nav-icon">${icon}</span>${text}</span>${zahl ? `<span class="count ${alarm ? 'alert' : ''}">${zahl}</span>` : ''}</button>`;
   if (S.modus === 'mieter') {
     const offen = DB.meldungenVon(p.id).filter(m => m.status !== 'erledigt').length;
-    h += `<button class="btn primary wide" data-a="gehe" data-v="neu">+ Neue Meldung</button>`;
+    h += `<button class="btn primary wide neu-knopf" data-a="gehe" data-v="neu"><span aria-hidden="true">+</span> Neue Meldung</button><div class="nav-liste">`;
     h += nav('meine', '🗂️', 'Meine Meldungen', offen, DB.faelligeAbfragen(p.id).length > 0);
     if (DB.teamsVon(p.id).length) h += nav('bereich', '🧰', 'Mein Bereich', DB.meldungenImBereich(p.id).filter(m => m.status !== 'erledigt').length);
   } else {
     const alle = DB.d.meldungen;
+    h += '<div class="nav-liste">';
     h += nav('alle', '🗂️', 'Alle Meldungen', alle.filter(m => m.status !== 'erledigt').length);
     h += nav('hvmelden', '✉️', 'An HV melden', alle.filter(m => m.status === 'neu').length, true);
     h += nav('posteingang', '📬', 'Posteingang HV', DB.d.hvPost.filter(m => !m.verarbeitet).length, true);
@@ -122,7 +126,8 @@ function zeichneNav() {
     h += nav('gewerke', '🧑‍🔧', 'Gewerke bündeln');
     h += nav('raumteams', '🏘️', 'Raumteams');
   }
-  h += `<div class="nav-spacer"></div>
+  h += `</div><div class="nav-spacer"></div>
+    <details class="demo-klapp" ${HANDY.matches ? '' : 'open'}><summary>⚙️ Demo</summary>
     <div class="demo"><strong>Nur im Prototyp</strong>
       <span>Angemeldet als:</span>
       <select data-c="person">${DB.d.personen.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)} · Top ${esc(x.tuer)}${x.hausmeisterei ? ' · HM' : ''}</option>`).join('')}</select>
@@ -131,8 +136,10 @@ function zeichneNav() {
       <button class="btn small" data-a="hvantwort">HV-Antwort simulieren</button>
       ${typeof ALTBESTAND !== 'undefined' && !DB.d.altbestand ? `<button class="btn small" data-a="altbestand">Mängelliste einlesen (echte Daten)</button>` : ''}
       <button class="btn small" data-a="reset">Beispieldaten zurücksetzen</button>
-    </div>`;
+    </div></details>`;
   $('#nav').innerHTML = h;
+  document.body.dataset.ansicht = S.ansicht;
+  const an = $('#nav .nav-item.on'); if (an && HANDY.matches) an.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
 // ---------- Listen ----------

@@ -93,7 +93,7 @@ Alle Interaktionen werden mit Datum und Uhrzeit im Verlauf der Meldung gespeiche
 - **Alle Meldungen:** Gruppieren (Bereich, Gewerk, Dringlichkeit, Stand, Top, Ansprechperson) und Sortieren, Gruppen auf- und zuklappbar; erweiterbar über `GRUPPEN` und `SORTIERT` in `app.js`.
 - **Export:** sichtbare Liste als Excel-Tabelle (CSV) und als PDF über den Druckdialog; einzelne Meldung mit Verlauf als PDF. Eine echte .xlsx-Datei und ein PDF-Sammelbericht für die HV wären in der Nextcloud-App der nächste Schritt.
 - **Erinnerung an die HV:** Zeitraum per Schieberegler (1 bis 28 Tage), einstellbar erst, nachdem die Hausmeisterei die Meldung an die HV geschickt hat (beim Senden, in der Meldung und unter „Erinnerungen“). Offen: ob auch die Nachfrage bei der meldenden Person erst von der Hausmeisterei angestoßen werden soll (derzeit automatisch alle 2 Wochen).
-- **Handy:** „Foto aufnehmen“ öffnet auf Handy und Tablet die Kamera; „Einsprechen“ füllt die Beschreibung per Spracheingabe, wo der Browser das kann. Eine eigene Handy-Ansicht fehlt noch.
+- **Handy:** „Foto aufnehmen“ öffnet auf Handy und Tablet die Kamera; „Einsprechen“ füllt die Beschreibung per Spracheingabe, wo der Browser das kann. Handy-Ansicht (bis 820 px Breite): Umschalter und Bereiche oben zum Wischen, „+ Neue Meldung“ als schwebender Knopf unten rechts, Kacheln zweispaltig, Listen und Formulare einspaltig, der Demo-Kasten klappt hinter „⚙️ Demo“ auf. Nur in der Handy-Simulation des Browsers geprüft, nicht auf echten Geräten.
 - Schriften rund 10 % größer.
 
 ## Offen
