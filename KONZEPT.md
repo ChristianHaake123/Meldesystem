@@ -96,6 +96,17 @@ Alle Interaktionen werden mit Datum und Uhrzeit im Verlauf der Meldung gespeiche
 - **Handy:** „Foto aufnehmen“ öffnet auf Handy und Tablet die Kamera; „Einsprechen“ füllt die Beschreibung per Spracheingabe, wo der Browser das kann. Handy-Ansicht (bis 820 px Breite): Umschalter und Bereiche oben zum Wischen, „+ Neue Meldung“ als schwebender Knopf unten rechts, Kacheln zweispaltig, Listen und Formulare einspaltig, der Demo-Kasten klappt hinter „⚙️ Demo“ auf. Nur in der Handy-Simulation des Browsers geprüft, nicht auf echten Geräten.
 - Schriften rund 10 % größer.
 
+## „Alle Meldungen“ überarbeitet (02.12.2026)
+
+- **Top-Nummern sind reine Zahlen** (z. B. Top 7), nie mit „1/“ davor. Beispieldaten umgestellt, ältere Browser-Stände werden beim Laden nachgezogen. Erfundene und echte Personen gelten nie als Mitwohnende, auch bei gleicher Top-Nummer.
+- **Kachel und Mappe:** Die gewählte Kachel (Offen, Noch nicht gemeldet …) hat eine eigene Farbe; ein Steg verbindet sie mit der Mappe darunter, die in derselben Farbe gerahmt ist und oben Name und Anzahl wiederholt.
+- **Gruppieren und Sortieren** in zwei eigenen, unterschiedlich getönten Rahmen (violett, türkis), mittig; weitere Möglichkeiten brechen mittig um. Sortieren ebenfalls als Knöpfe.
+- **Karten:** höher; der Ort steht groß und orange neben dem Symbol (bei Wohnungen mit Top), darunter Titel und eine Zeile mit Ticketnummer, Person, Datum. Die HV-Nummer steht nur noch in der Meldung.
+- **Auswahl:** runder Punkt links an jeder Karte und an jeder Gruppe (wählt alle der Gruppe an oder ab). Sobald etwas gewählt ist, erscheint links die Aktionsbox: Nachricht an die Meldenden (einzeln je Meldung, mit Platzhaltern {Vorname}, {Ticket}, {Titel}), gemeinsam an die HV melden, Stand, Dringlichkeit und Gewerk für alle ändern, Excel-Tabelle der Auswahl.
+- **Stand direkt in der Liste:** Klick auf den Stand öffnet ein kleines Menü mit den drei Ständen.
+- **NEU-Marke:** Meldungen, die die Hausmeisterei noch nicht geöffnet hat, tragen eine pinke Marke „NEU“; Gruppen zeigen die Anzahl.
+- Suchfeld: Platzhalter wird nicht mehr abgeschnitten.
+
 ## Offen
 
 - Türnummern-Liste liegt in Nextcloud unter „09 Members Only“, Personen unter Kontakte.

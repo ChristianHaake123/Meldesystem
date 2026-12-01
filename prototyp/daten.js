@@ -57,17 +57,17 @@ function startDaten() {
     dokZaehler: 10,
     einstellungen: { hvName: 'Hausverwaltung (Platzhalter)', hvEmail: hv, absender: hm },
     personen: [
-      { id: 'p1', name: 'Mira Beispiel', tuer: '1/07', email: 'mira@example.org', tel: '0660 000 00 01', matrix: '@mira:treibhaus', hausmeisterei: false },
-      { id: 'p2', name: 'Jonas Muster', tuer: '2/14', email: 'jonas@example.org', tel: '0660 000 00 02', matrix: '@jonas:treibhaus', hausmeisterei: true },
-      { id: 'p3', name: 'Aylin Probe', tuer: '1/21', email: 'aylin@example.org', tel: '0660 000 00 03', matrix: '@aylin:treibhaus', hausmeisterei: false },
-      { id: 'p4', name: 'Theo Vorlage', tuer: '3/05', email: 'theo@example.org', tel: '0660 000 00 04', matrix: '@theo:treibhaus', hausmeisterei: true },
+      { id: 'p1', name: 'Mira Beispiel', tuer: '7', email: 'mira@example.org', tel: '0660 000 00 01', matrix: '@mira:treibhaus', hausmeisterei: false },
+      { id: 'p2', name: 'Jonas Muster', tuer: '14', email: 'jonas@example.org', tel: '0660 000 00 02', matrix: '@jonas:treibhaus', hausmeisterei: true },
+      { id: 'p3', name: 'Aylin Probe', tuer: '21', email: 'aylin@example.org', tel: '0660 000 00 03', matrix: '@aylin:treibhaus', hausmeisterei: false },
+      { id: 'p4', name: 'Theo Vorlage', tuer: '35', email: 'theo@example.org', tel: '0660 000 00 04', matrix: '@theo:treibhaus', hausmeisterei: true },
       KARLSSON,
     ],
     dokumente: [
       { id: 'd1', art: 'email', zeit: vor(8), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: TH-2026-0001', anhaenge: ['a1'],
-        text: 'Sehr geehrte Damen und Herren,\n\nim Namen der Hausmeisterei der Baugruppe Treibhaus Donaufeld melden wir folgenden Schaden:\n\nTicket TH-2026-0001\nBetrifft: Heizung im Wohnzimmer bleibt kalt\nOrt: Wohnung, Top 1/07\n\nDer Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm.\n\nVielen Dank und freundliche Grüße\nJonas Muster\nHausmeisterei Treibhaus Donaufeld' },
+        text: 'Sehr geehrte Damen und Herren,\n\nim Namen der Hausmeisterei der Baugruppe Treibhaus Donaufeld melden wir folgenden Schaden:\n\nTicket TH-2026-0001\nBetrifft: Heizung im Wohnzimmer bleibt kalt\nOrt: Wohnung, Top 7\n\nDer Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm.\n\nVielen Dank und freundliche Grüße\nJonas Muster\nHausmeisterei Treibhaus Donaufeld' },
       { id: 'd2', art: 'email', zeit: vor(19), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: TH-2026-0002', anhaenge: [],
-        text: 'Sehr geehrte Damen und Herren,\n\nwir melden folgenden Schaden:\n\nTicket TH-2026-0002\nBetrifft: Wasserhahn in der Küche tropft\nOrt: Wohnung, Top 1/21\n\nVielen Dank und freundliche Grüße\nTheo Vorlage\nHausmeisterei Treibhaus Donaufeld' },
+        text: 'Sehr geehrte Damen und Herren,\n\nwir melden folgenden Schaden:\n\nTicket TH-2026-0002\nBetrifft: Wasserhahn in der Küche tropft\nOrt: Wohnung, Top 21\n\nVielen Dank und freundliche Grüße\nTheo Vorlage\nHausmeisterei Treibhaus Donaufeld' },
       { id: 'd3', art: 'email', zeit: vor(12), von: hv, an: hm, betreff: 'AW: Schadensmeldung Treibhaus Donaufeld: TH-2026-0002', anhaenge: [],
         text: 'Sehr geehrte Hausmeisterei,\n\nzu TH-2026-0002: Der Installateur ist beauftragt und meldet sich wegen eines Termins. Unsere Vorgangsnummer: HV-48213\n\nMit freundlichen Grüßen\nIhre Hausverwaltung' },
       { id: 'd4', art: 'nachricht', zeit: vor(11), von: 'Theo Vorlage (Hausmeisterei)', an: 'Aylin Probe', betreff: 'Nachricht zu TH-2026-0002', anhaenge: [],
@@ -93,8 +93,8 @@ function startDaten() {
           { zeit: vor(12), wer: 'Hausverwaltung', art: 'hv', text: 'Der Installateur ist beauftragt und meldet sich wegen eines Termins.\nVorgangsnummer der HV: HV-48213', dok: 'd3' },
           { zeit: vor(11), wer: 'Theo Vorlage (Hausmeisterei)', art: 'hm', text: 'Nachricht an Aylin gesendet.', dok: 'd4' },
         ] },
-      { ...basis, id: 'TH-2026-0003', personId: 'p1', titel: 'Licht vor Top 1/07 flackert',
-        beschreibung: 'Die Deckenlampe vor Top 1/07 flackert und geht manchmal ganz aus.',
+      { ...basis, id: 'TH-2026-0003', personId: 'p1', titel: 'Licht vor Top 7 flackert',
+        beschreibung: 'Die Deckenlampe vor Top 7 flackert und geht manchmal ganz aus.',
         ort: 'Gang Stiege', dringlichkeit: 2, kontakt: ['matrix'], status: 'neu',
         erstellt: vor(1, 3), naechsteAbfrage: vor(1, 3) + 14 * TAG, letzteHvAktion: null,
         anhaenge: [{ id: 'a2', name: 'lampe-gang.jpg', typ: 'image/svg+xml', groesse: 51000, daten: beispielBild('Beispielfoto: Lampe im Gang', '#45508a'), von: 'Mira Beispiel', zeit: vor(1, 3) }],
@@ -136,6 +136,18 @@ const DB = {
   // Bringt ältere gespeicherte Stände auf den aktuellen Aufbau (läuft bei jedem Laden, ändert nur bei Bedarf)
   nachziehen() {
     const d = this.d; let neu = false;
+    // Top-Nummern sind reine Zahlen: ältere Beispielstände mit „1/07“ umstellen, auch in Texten
+    const neuTop = { p1: '7', p2: '14', p3: '21', p4: '35' };
+    (typeof BEISPIEL_PERSONEN !== 'undefined' ? BEISPIEL_PERSONEN : []).forEach(([, top], i) => { neuTop['p' + (i + 6)] = top; });
+    const tausch = [];
+    for (const p of d.personen) if (!p.echt && String(p.tuer).includes('/') && neuTop[p.id]) { tausch.push([p.tuer, neuTop[p.id]]); p.tuer = neuTop[p.id]; neu = true; }
+    if (tausch.length) {
+      const um = s => typeof s === 'string' ? tausch.reduce((x, [a, b]) => x.split('Tür ' + a).join('Top ' + b).split('Top ' + a).join('Top ' + b), s) : s;
+      for (const m of d.meldungen) { m.titel = um(m.titel); m.beschreibung = um(m.beschreibung); const t = tausch.find(([a]) => a === m.tuer); if (t) m.tuer = t[1]; for (const v of m.verlauf) v.text = um(v.text); }
+      for (const x of d.dokumente) { x.text = um(x.text); x.betreff = um(x.betreff); }
+    }
+    // Neu-Marke: was die Hausmeisterei noch nicht geöffnet hat
+    for (const m of d.meldungen) if (m.gesehenHm === undefined) { m.gesehenHm = !(m.status === 'neu' && !m.quelle && Date.now() + (d.zeitVersatz || 0) - m.erstellt < 3 * TAG); neu = true; }
     if (!d.raumteams) { d.raumteams = typeof BEISPIEL_RAUMTEAMS !== 'undefined' ? JSON.parse(JSON.stringify(BEISPIEL_RAUMTEAMS)) : {}; neu = true; }
     for (const m of d.meldungen) {
       if (m.kontakt.includes('telefon')) { m.kontakt = [...new Set(m.kontakt.map(k => k === 'telefon' ? 'matrix' : k))]; neu = true; }
@@ -163,7 +175,7 @@ const DB = {
   },
   ansprechText(m) { const a = this.ansprech(m); return `${a.name || 'Hausmeisterei'}${a.rolle ? ` (${a.rolle})` : ''}${a.tel ? `, Tel. ${a.tel}` : ''}`; },
   // Mitwohnende: gleiche Top-Nummer wie die meldende Person, nur bei Meldungen im Top
-  wohntMit(m, personId) { const p = this.person(personId), w = this.melder(m); return !!p && this.istTopOrt(m.ort) && p.tuer && p.tuer !== '–' && w.tuer === p.tuer; },
+  wohntMit(m, personId) { const p = this.person(personId), w = this.melder(m); return !!p && this.istTopOrt(m.ort) && p.tuer && p.tuer !== '–' && w.tuer === p.tuer && !!p.echt === !!w.echt; },
   zustaendig(m, personId) { const t = this.raumteam(m.ort); return !!t && this.teamsVon(personId).includes(t); },
   meldungenImBereich(personId) { const teams = this.teamsVon(personId); return this.d.meldungen.filter(m => teams.includes(this.raumteam(m.ort))); },
 
@@ -306,7 +318,7 @@ const DB = {
       dringlichkeit: Number(f.dringlichkeit), kontakt: f.kontakt, status: 'neu', hvNr: '',
       erstellt: jetzt, abfrageTage: 14, naechsteAbfrage: jetzt + 14 * TAG, abfrageGesendetFuer: null,
       hvErinnerungTage: 7, hvErinnerungPause: false, letzteHvAktion: null, anhaenge: anhaenge || [], verlauf: [],
-      gewerk: gewerkVorschlag(f.titel + ' ' + f.beschreibung),
+      gewerk: gewerkVorschlag(f.titel + ' ' + f.beschreibung), gesehenHm: false,
     };
     this.eintrag(m, m.name || person.name, 'mieter', 'Meldung erstellt' + (m.anhaenge.length ? `, ${m.anhaenge.length} ${m.anhaenge.length === 1 ? 'Datei' : 'Dateien'} angehängt.` : '.'));
     this.d.meldungen.push(m);

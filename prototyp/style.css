@@ -413,3 +413,89 @@ dialog h2 { margin: 4px 44px 14px 4px; }
   .toast { bottom: 84px; max-width: 90vw; text-align: center; }
 }
 @media (max-width: 820px) and (pointer: fine) { .drop.kamera { display: flex; } }
+
+/* ---------- Alle Meldungen: Suchfeld, Mappe, Rahmen, Karten (Runde 02.12.2026) ---------- */
+:root { --ort: #c96a00; --neu: #e0218a; }
+@media (prefers-color-scheme: dark) { :root { --ort: #ffa940; --neu: #ff4fa8; } }
+.suche input { flex: 1; min-width: 0; width: 100%; text-overflow: ellipsis; }
+
+/* Kachel und Mappe gehören zusammen: gleiche Farbe, Steg dazwischen */
+.kacheln { margin-bottom: 16px; }
+.kachel[data-v=offen], .mappe.f-offen { --akzent: var(--primary-el); }
+.kachel[data-v=neu], .mappe.f-neu { --akzent: var(--d3); }
+.kachel[data-v=gemeldet], .mappe.f-gemeldet { --akzent: var(--d2); }
+.kachel[data-v=erledigt], .mappe.f-erledigt { --akzent: var(--ok); }
+.mappe.f-suche { --akzent: var(--text-light); }
+.kachel { position: relative; border-width: 2px; }
+.kachel.on { border-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 16%, var(--bg)); box-shadow: 0 0 0 1px var(--akzent), var(--shadow-up); }
+.kachel.on .kachel-zahl { color: var(--akzent); }
+.kachel.on::after { content: ''; position: absolute; left: 50%; top: 100%; width: 4px; height: 18px; margin-left: -2px; background: var(--akzent); border-radius: 0 0 2px 2px; animation: steg .25s ease-out; transform-origin: top; }
+@keyframes steg { from { transform: scaleY(0); } }
+.mappe { border: 2px solid var(--akzent); border-radius: var(--radius-l); padding: 4px 16px 16px; background: color-mix(in srgb, var(--akzent) 6%, var(--bg-soft)); transition: border-color .25s, background .25s; }
+.mappe-kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0 12px; }
+.mappe-titel { font-weight: 800; font-size: 19px; color: var(--akzent); }
+.mappe-kopf .count { background: var(--akzent); color: var(--bg); }
+.mappe-kopf .export { margin-left: auto; display: flex; gap: 8px; }
+
+/* Gruppieren und Sortieren: zwei eigene Rahmen, mittig */
+.werkzeug { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 12px; margin: 0 0 18px; padding: 0; background: none; border: 0; }
+.rahmen { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; padding: 9px 14px; border-radius: var(--radius-l); border: 1.5px solid; max-width: 100%; }
+.rahmen-titel { font-size: 13.5px; font-weight: 800; letter-spacing: .3px; }
+.rahmen .chips { justify-content: center; }
+.rahmen.gruppieren { background: color-mix(in srgb, #7a5cff 13%, var(--bg)); border-color: color-mix(in srgb, #7a5cff 45%, transparent); }
+.rahmen.gruppieren .rahmen-titel { color: color-mix(in srgb, #7a5cff 70%, var(--text)); }
+.rahmen.gruppieren .chip.on { background: #6a4df0; color: #fff; }
+.rahmen.sortieren { background: color-mix(in srgb, #12a594 13%, var(--bg)); border-color: color-mix(in srgb, #12a594 45%, transparent); }
+.rahmen.sortieren .rahmen-titel { color: color-mix(in srgb, #12a594 70%, var(--text)); }
+.rahmen.sortieren .chip.on { background: #0e8c7d; color: #fff; }
+.rahmen .chip { background: var(--bg); }
+
+/* Karten: höher, Bereich groß und orange, Auswahlpunkt, NEU-Marke */
+.ticket { position: relative; padding: 16px 18px; gap: 16px; min-height: 92px; }
+.ticket-icon { width: 54px; height: 54px; font-size: 27px; border-radius: 16px; }
+.ticket-ort { font-size: 19.5px; font-weight: 800; color: var(--ort); line-height: 1.15; margin-bottom: 3px; }
+.ticket-titel { font-size: 17px; }
+.ticket.gewaehlt { background: color-mix(in srgb, var(--primary-el) 14%, var(--bg)); box-shadow: 0 0 0 2px var(--primary-el), var(--shadow); }
+.punkt { appearance: none; -webkit-appearance: none; flex: none; width: 26px; height: 26px; margin: 0; padding: 0; border-radius: 50%; border: 2px solid var(--text-light); background: var(--bg); cursor: pointer; display: inline-grid; place-items: center; transition: transform .12s, background .15s, border-color .15s; box-shadow: none !important; }
+.punkt:hover { border-color: var(--primary-el); transform: scale(1.1); }
+.punkt:checked { background: var(--primary-el); border-color: var(--primary-el); }
+.punkt:checked::after { content: '✓'; color: var(--primary-text); font-size: 15px; font-weight: 800; line-height: 1; }
+.punkt:indeterminate { border-color: var(--primary-el); }
+.punkt:indeterminate::after { content: ''; width: 12px; height: 3px; border-radius: 2px; background: var(--primary-el); }
+.gwahl { display: inline-flex; margin: 0; }
+.neu-marke { position: absolute; top: -10px; left: -10px; z-index: 2; padding: 4px 11px; border-radius: 9px; background: var(--neu); color: #fff; font-size: 13.5px; font-weight: 900; letter-spacing: 1px; transform: rotate(-8deg); box-shadow: 0 3px 10px color-mix(in srgb, var(--neu) 55%, transparent), 0 0 0 2px var(--bg-soft); animation: neu-wippen 2.6s ease-in-out infinite; pointer-events: none; }
+@keyframes neu-wippen { 0%, 86%, 100% { transform: rotate(-8deg) scale(1); } 90% { transform: rotate(-12deg) scale(1.12); } 94% { transform: rotate(-5deg) scale(1.06); } }
+.pill.neu-pill { background: var(--neu); color: #fff; }
+.tickets { gap: 14px; padding-top: 4px; }
+
+/* Stand direkt in der Liste umschalten */
+button.pill { border: 0; cursor: pointer; font-family: inherit; }
+.standknopf { transition: filter .15s, transform .12s; }
+.standknopf:hover { filter: brightness(1.12); transform: translateY(-1px); }
+#standmenue { position: fixed; z-index: 55; display: grid; gap: 2px; padding: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-up); animation: auf .16s ease-out; }
+#standmenue button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 7px 10px; border-radius: 10px; cursor: pointer; color: var(--text); text-align: left; }
+#standmenue button:hover, #standmenue button.on { background: var(--bg-hover); }
+
+/* Aktionsbox links, sobald etwas ausgewählt ist */
+.aktionsbox { display: grid; gap: 8px; margin-top: 8px; padding: 12px; border: 2px solid var(--primary-el); border-radius: var(--radius-l); background: var(--bg); box-shadow: var(--shadow-up); animation: auf .22s ease-out; }
+.aktionsbox .btn { width: 100%; text-align: left; }
+.aktionsbox .row .btn { width: auto; }
+.aktionsbox label { margin: 0; font-size: 13.5px; color: var(--text-light); display: grid; gap: 3px; }
+#sammel { width: min(92vw, 620px); }
+
+@media (max-width: 820px) {
+  .kachel.on::after { display: none; }
+  .mappe { padding: 2px 10px 12px; }
+  .mappe-kopf .export { margin-left: 0; width: 100%; }
+  .mappe-kopf .export .btn { flex: 1; }
+  .rahmen { width: 100%; justify-content: flex-start; flex-wrap: nowrap; }
+  .rahmen .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; min-width: 0; }
+  .rahmen-titel { flex: none; }
+  .ticket { padding: 14px 12px; gap: 10px; min-height: 0; }
+  .ticket-icon { width: 42px; height: 42px; font-size: 22px; }
+  .ticket-ort { font-size: 17.5px; }
+  .ticket-pills { padding-left: 0; }
+  .aktionsbox { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 45; margin: 0; grid-template-columns: 1fr 1fr; max-height: 60dvh; overflow: auto; }
+  .aktionsbox > .row { grid-column: 1 / -1; }
+}
+@media print { .punkt, .neu-marke, .gwahl { display: none !important; } .mappe { border: 0; padding: 0; background: none; } }

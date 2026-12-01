@@ -16,7 +16,7 @@ const ORT_ICON = {
 // „Sonstiges“ ganz oben, danach alphabetisch
 const ORTE = ['Sonstiges', ...Object.keys(ORT_ICON).filter(o => o !== 'Sonstiges').sort((a, b) => a.localeCompare(b, 'de'))];
 
-const S = { personId: 'p2', modus: 'mieter', ansicht: 'meine', meldungId: null, dokId: null, zurueck: null, auswahl: new Set(), entwurf: null, filter: 'offen', neuDateien: [] };
+const S = { personId: 'p2', modus: 'mieter', ansicht: 'meine', meldungId: null, dokId: null, zurueck: null, auswahl: new Set(), zu: new Set(), entwurf: null, filter: 'offen', neuDateien: [] };
 try { const g = JSON.parse(localStorage.getItem('treibhaus-ui') || '{}'); if (DB.person(g.personId)) { S.personId = g.personId; S.modus = g.modus || 'mieter'; } S.gruppe = g.gruppe || 'keine'; S.sort = g.sort || 'dringend'; } catch (e) {}
 function merkeUi() { try { localStorage.setItem('treibhaus-ui', JSON.stringify({ personId: S.personId, modus: S.modus, gruppe: S.gruppe, sort: S.sort })); } catch (e) {} }
 
@@ -126,7 +126,7 @@ function zeichneNav() {
     h += nav('gewerke', '🧑‍🔧', 'Gewerke bündeln');
     h += nav('raumteams', '🏘️', 'Raumteams');
   }
-  h += `</div><div class="nav-spacer"></div>
+  h += `</div>${aktionsbox()}<div class="nav-spacer"></div>
     <details class="demo-klapp" ${HANDY.matches ? '' : 'open'}><summary>⚙️ Demo</summary>
     <div class="demo"><strong>Nur im Prototyp</strong>
       <span>Angemeldet als:</span>
@@ -143,16 +143,30 @@ function zeichneNav() {
 }
 
 // ---------- Listen ----------
-function liste(meldungen, mitPerson, mitAuswahl) {
+// opt: true = mit Auswahlpunkt; oder { wahl, stand, neu } für Auswahlpunkt, Stand zum Umschalten und NEU-Marke
+function liste(meldungen, mitPerson, opt) {
   if (!meldungen.length) return `<div class="empty"><div class="empty-icon">🌱</div>Hier ist gerade nichts zu tun.</div>`;
-  return `<div class="tickets">${meldungen.map(m => { const p = DB.melder(m); return `
-    <div class="ticket ${m.status === 'erledigt' ? 'fertig' : `d${m.dringlichkeit}-rand`}" data-a="oeffne" data-v="${m.id}" tabindex="0" role="button">
-      ${mitAuswahl ? `<input type="checkbox" data-c="auswahl" value="${m.id}" ${S.auswahl.has(m.id) ? 'checked' : ''} aria-label="${m.id} auswählen">` : ''}
+  const o = opt === true ? { wahl: true } : opt || {};
+  return `<div class="tickets">${meldungen.map(m => {
+    const p = DB.melder(m), fertig = m.status === 'erledigt', top = DB.istTopOrt(m.ort) && p.tuer && p.tuer !== '–' ? ' · Top ' + p.tuer : '';
+    return `
+    <div class="ticket ${fertig ? 'fertig' : `d${m.dringlichkeit}-rand`} ${o.wahl && S.auswahl.has(m.id) ? 'gewaehlt' : ''}" data-a="oeffne" data-v="${m.id}" data-id="${m.id}" tabindex="0" role="button">
+      ${o.neu && m.gesehenHm === false ? '<span class="neu-marke" title="Noch nicht geöffnet">NEU</span>' : ''}
+      ${o.wahl ? `<input type="checkbox" class="punkt" data-c="auswahl" value="${m.id}" ${S.auswahl.has(m.id) ? 'checked' : ''} aria-label="${m.id} auswählen">` : ''}
       <div class="ticket-icon">${ORT_ICON[m.ort] || '📍'}</div>
-      <div class="ticket-main"><div class="ticket-titel">${esc(m.titel)}</div>
-        <div class="hint"><span class="nr">${m.id}</span> · ${esc(m.ort)}${mitPerson ? ` · ${esc(p.name)}${m.tuer || p.tuer !== '–' ? `, Top ${esc(p.tuer)}` : ''}` : ''} · ${datum(m.erstellt)}${m.anhaenge.length ? ` · 📎 ${m.anhaenge.length}` : ''}${m.hvNr ? ` · HV: ${esc(m.hvNr)}` : ''}</div></div>
-      <div class="ticket-pills">${m.status === 'erledigt' ? '<span></span>' : pillD(m.dringlichkeit)}${pillS(m.status)}</div>
+      <div class="ticket-main"><div class="ticket-ort">${esc(m.ort + top)}</div><div class="ticket-titel">${esc(m.titel)}</div>
+        <div class="hint"><span class="nr">${m.id}</span>${mitPerson ? ` · ${esc(p.name)}` : ''} · ${datum(m.erstellt)}${m.anhaenge.length ? ` · 📎 ${m.anhaenge.length}` : ''}</div></div>
+      <div class="ticket-pills">${fertig ? '<span></span>' : pillD(m.dringlichkeit)}${o.stand ? `<button type="button" class="pill s-${m.status} standknopf" data-a="standwahl" data-v="${m.id}" title="Stand ändern">${STATUS[m.status]} <span aria-hidden="true">▾</span></button>` : pillS(m.status)}</div>
     </div>`; }).join('')}</div>`;
+}
+// Stand einer Meldung setzen (aus der Liste oder für mehrere auf einmal)
+function setzeStand(m, neu) {
+  if (m.status === neu) return false;
+  const alt = m.status; m.status = neu;
+  if (neu === 'erledigt') m.naechsteAbfrage = null; else if (!m.naechsteAbfrage) m.naechsteAbfrage = DB.jetzt() + m.abfrageTage * TAG;
+  if (neu === 'gemeldet' && !m.letzteHvAktion) m.letzteHvAktion = DB.jetzt();
+  DB.eintrag(m, alsHm(), 'hm', `Stand geändert: ${STATUS[alt]} → ${STATUS[neu]}.`);
+  return true;
 }
 
 // ---------- MieterInnen ----------
@@ -330,19 +344,21 @@ function merkeEntwurfFelder() {
 const FILTER = { offen: m => m.status !== 'erledigt', neu: m => m.status === 'neu', gemeldet: m => m.status === 'gemeldet', erledigt: m => m.status === 'erledigt', alle: () => true };
 // Suche über Türnummer, Name, Ort, Titel, Beschreibung und Ticketnummern; sucht in allen Ständen
 function trefferListe() {
-  const worte = (S.suche || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const worte = (S.suche || '').toLowerCase().split(/\s+/).filter(Boolean), art = { wahl: true, stand: true, neu: true };
   let ml = DB.d.meldungen;
   if (worte.length) ml = ml.filter(m => { const p = DB.melder(m), heu = [m.id, m.hvNr, m.titel, m.beschreibung, m.ort, p.name, p.tuer, 'tür ' + p.tuer, 'top ' + p.tuer].join(' ').toLowerCase(); return worte.every(w => heu.includes(w)); });
   else ml = ml.filter(FILTER[S.filter] || FILTER.offen);
   ml = ml.slice().sort((SORTIERT[S.sort] || SORTIERT.dringend).f);
   S.sichtbar = ml; // für den Export: genau das, was gerade zu sehen ist
-  const kopf = worte.length ? `<p class="hint">${mz(ml.length, 'Treffer', 'Treffer')} in allen Meldungen</p>` : '';
   const g = GRUPPEN[S.gruppe];
-  if (!g || !g.f || !ml.length) return kopf + liste(ml, true);
+  if (!g || !g.f || !ml.length) return liste(ml, true, art);
   const haufen = new Map();
   for (const m of ml) { const k = g.f(m); if (!haufen.has(k)) haufen.set(k, []); haufen.get(k).push(m); }
   const namen = [...haufen.keys()].sort(g.ordnung || ((a, b) => String(a).localeCompare(String(b), 'de', { numeric: true })));
-  return kopf + namen.map(k => `<details class="gruppe" open><summary><span class="gruppe-name">${esc(g.name ? g.name(k) : k)}</span><span class="count">${haufen.get(k).length}</span>${haufen.get(k).some(m => m.dringlichkeit === 1 && m.status !== 'erledigt') ? `<span class="pill d1">${haufen.get(k).filter(m => m.dringlichkeit === 1 && m.status !== 'erledigt').length} dringend</span>` : ''}</summary>${liste(haufen.get(k), true)}</details>`).join('');
+  return namen.map(k => { const teil = haufen.get(k), eilig = teil.filter(m => m.dringlichkeit === 1 && m.status !== 'erledigt').length, ungesehen = teil.filter(m => m.gesehenHm === false).length, key = S.gruppe + ':' + k;
+    return `<details class="gruppe" data-k="${esc(key)}" ${S.zu.has(key) ? '' : 'open'}><summary>
+      <label class="gwahl" title="Alle in dieser Gruppe an- oder abwählen"><input type="checkbox" class="punkt" data-c="gruppenwahl" data-ids="${teil.map(m => m.id).join(',')}" aria-label="Alle in ${esc(g.name ? g.name(k) : k)} auswählen"></label>
+      <span class="gruppe-name">${esc(g.name ? g.name(k) : k)}</span><span class="count">${teil.length}</span>${eilig ? `<span class="pill d1">${eilig} dringend</span>` : ''}${ungesehen ? `<span class="pill neu-pill">${ungesehen} neu</span>` : ''}</summary>${liste(teil, true, art)}</details>`; }).join('');
 }
 // Gruppieren und Sortieren: neue Möglichkeiten kommen einfach als weitere Zeile dazu
 const bereichVon = m => DB.istTopOrt(m.ort) ? 'Wohnungen (Tops)' : (DB.raumteam(m.ort) || { name: 'Sonstige Orte' }).name;
@@ -375,23 +391,54 @@ function exportiereCsv(ml, name) {
   toast(`${mz(ml.length, 'Meldung', 'Meldungen')} als Tabelle gespeichert`);
 }
 const exportKnoepfe = () => `<span class="nodruck export"><button class="btn small" data-a="csv" title="Die sichtbare Liste als Tabelle speichern (öffnet sich in Excel)">⬇ Excel-Tabelle</button><button class="btn small" data-a="drucken" title="Die sichtbare Liste drucken oder als PDF speichern">🖨 PDF / Drucken</button></span>`;
+const KACHELN = { offen: { text: 'Offen', icon: '🗂️' }, neu: { text: STATUS.neu, icon: '🆕' }, gemeldet: { text: STATUS.gemeldet, icon: '🛠️' }, erledigt: { text: STATUS.erledigt, icon: '✅' } };
+// Die „Mappe“ unter den Kacheln: gehört sichtbar zur gewählten Kachel (gleiche Farbe, Verbindungssteg)
+function mappeHtml() {
+  const liste = trefferListe(), f = S.suche ? 'suche' : (KACHELN[S.filter] ? S.filter : 'offen');
+  return `<div class="mappe-kopf"><span class="mappe-titel">${S.suche ? `🔍 Suche „${esc(S.suche)}“ in allen Meldungen` : KACHELN[f].icon + ' ' + KACHELN[f].text}</span><span class="count">${S.sichtbar.length}</span>${exportKnoepfe()}</div>
+    <div class="werkzeug nodruck">
+      <div class="rahmen gruppieren"><span class="rahmen-titel">Gruppieren</span><div class="chips">${Object.keys(GRUPPEN).map(k => `<button class="chip ${(S.gruppe || 'keine') === k ? 'on' : ''}" data-a="gruppe" data-v="${k}">${GRUPPEN[k].text}</button>`).join('')}</div></div>
+      <div class="rahmen sortieren"><span class="rahmen-titel">Sortieren</span><div class="chips">${Object.keys(SORTIERT).map(k => `<button class="chip ${(S.sort || 'dringend') === k ? 'on' : ''}" data-a="sortiere" data-v="${k}">${SORTIERT[k].text}</button>`).join('')}</div></div>
+    </div>
+    <div id="treffer">${liste}</div>`;
+}
+function zeichneMappe() {
+  const m = $('#mappe'); if (!m) return;
+  m.className = 'mappe f-' + (S.suche ? 'suche' : (KACHELN[S.filter] ? S.filter : 'offen')); m.innerHTML = mappeHtml(); markiereAuswahl();
+}
 function ansichtAlle() {
   const alle = DB.d.meldungen;
-  const kachel = (f, zahl, text, icon) => `<button class="kachel ${S.filter === f && !S.suche ? 'on' : ''}" data-a="filter" data-v="${f}"><span class="kachel-icon">${icon}</span><span class="kachel-zahl">${zahl}</span><span>${text}</span></button>`;
+  const kachel = f => `<button class="kachel ${S.filter === f && !S.suche ? 'on' : ''}" data-a="filter" data-v="${f}"><span class="kachel-icon">${KACHELN[f].icon}</span><span class="kachel-zahl">${alle.filter(FILTER[f]).length}</span><span>${KACHELN[f].text}</span></button>`;
   return `<h1>Alle Meldungen</h1><p class="sub">Überblick der Hausmeisterei</p>
     <div class="suche"><span>🔍</span><input type="search" id="suche" value="${esc(S.suche || '')}" placeholder="Suchen nach Top, Name, Ort oder Schaden …" autocomplete="off"></div>
-    <div class="kacheln">
-      ${kachel('offen', alle.filter(FILTER.offen).length, 'Offen', '🗂️')}
-      ${kachel('neu', alle.filter(FILTER.neu).length, STATUS.neu, '🆕')}
-      ${kachel('gemeldet', alle.filter(FILTER.gemeldet).length, STATUS.gemeldet, '🛠️')}
-      ${kachel('erledigt', alle.filter(FILTER.erledigt).length, STATUS.erledigt, '✅')}
-    </div>
-    <div class="werkzeug nodruck">
-      <div class="werkzeug-teil"><span class="hint">Gruppieren</span><div class="chips">${Object.keys(GRUPPEN).map(k => `<button class="chip ${(S.gruppe || 'keine') === k ? 'on' : ''}" data-a="gruppe" data-v="${k}">${GRUPPEN[k].text}</button>`).join('')}</div></div>
-      <div class="werkzeug-teil"><span class="hint">Sortieren</span><select data-c="sort" style="width:auto">${Object.keys(SORTIERT).map(k => `<option value="${k}" ${(S.sort || 'dringend') === k ? 'selected' : ''}>${SORTIERT[k].text}</option>`).join('')}</select></div>
-      ${exportKnoepfe()}
-    </div>
-    <div id="treffer">${trefferListe()}</div>`;
+    <div class="kacheln">${Object.keys(KACHELN).map(kachel).join('')}</div>
+    <div id="mappe" class="mappe f-${S.suche ? 'suche' : (KACHELN[S.filter] ? S.filter : 'offen')}">${mappeHtml()}</div>`;
+}
+
+// ---------- Auswahl mehrerer Meldungen und Aktionsbox ----------
+function markiereAuswahl() {
+  document.querySelectorAll('#treffer .ticket').forEach(k => { const an = S.auswahl.has(k.dataset.id), p = k.querySelector('.punkt'); k.classList.toggle('gewaehlt', an); if (p) p.checked = an; });
+  document.querySelectorAll('[data-c=gruppenwahl]').forEach(c => { const ids = c.dataset.ids.split(','), n = ids.filter(i => S.auswahl.has(i)).length; c.checked = n === ids.length; c.indeterminate = n > 0 && n < ids.length; });
+}
+function aktionsbox() {
+  if (S.modus !== 'hm' || S.ansicht !== 'alle' || !S.auswahl.size) return '';
+  const ml = [...S.auswahl].map(id => DB.meldung(id)).filter(Boolean), personen = new Set(ml.map(m => DB.melder(m).name)).size;
+  return `<div class="aktionsbox"><div class="row spread"><strong>${mz(ml.length, 'Meldung', 'Meldungen')} ausgewählt</strong><button class="btn small" data-a="wahlweg">Aufheben</button></div>
+    <button class="btn small" data-a="sammelnachricht">💬 Nachricht an ${mz(personen, 'meldende Person', 'meldende Personen')}</button>
+    <button class="btn small" data-a="wahlhv">✉️ Gemeinsam an die HV melden</button>
+    <label>Stand ändern<select data-c="wahlstand"><option value="">wählen …</option>${Object.keys(STATUS).map(s => `<option value="${s}">${STATUS[s]}</option>`).join('')}</select></label>
+    <label>Dringlichkeit ändern<select data-c="wahlprio"><option value="">wählen …</option>${[1, 2, 3].map(n => `<option value="${n}">${n}. ${DRINGLICHKEIT[n].kurz}</option>`).join('')}</select></label>
+    <label>Gewerk zuordnen<select data-c="wahlgewerk"><option value="">wählen …</option>${GEWERKE.map(g => `<option>${g}</option>`).join('')}</select></label>
+    <button class="btn small" data-a="wahlcsv">⬇ Excel-Tabelle der Auswahl</button></div>`;
+}
+function zeigeStandMenue(knopf, id) {
+  const alt = $('#standmenue'); if (alt) alt.remove();
+  const m = DB.meldung(id), r = knopf.getBoundingClientRect(), box = document.createElement('div');
+  box.id = 'standmenue';
+  box.innerHTML = Object.keys(STATUS).map(s => `<button type="button" class="${m.status === s ? 'on' : ''}" data-a="standsetze" data-v="${id}" data-s="${s}"><span class="pill s-${s}">${STATUS[s]}</span>${m.status === s ? ' ✓' : ''}</button>`).join('');
+  document.body.append(box);
+  box.style.top = Math.max(8, Math.min(innerHeight - box.offsetHeight - 8, r.bottom + 6)) + 'px';
+  box.style.left = Math.max(8, Math.min(innerWidth - box.offsetWidth - 8, r.right - box.offsetWidth)) + 'px';
 }
 
 // ---------- Mein Bereich (Ansprechperson eines Raumteams) ----------
@@ -464,7 +511,7 @@ function ansichtHvMelden() {
   }
   const neu = DB.d.meldungen.filter(m => m.status === 'neu').sort((a, b) => a.dringlichkeit - b.dringlichkeit);
   return `<h1>An die Hausverwaltung melden</h1><p class="sub">Meldungen anhaken. Die App schreibt daraus eine gemeinsame Email, klar getrennt und mit Ticketnummern.</p>
-    ${liste(neu, true, true)}
+    ${liste(neu, true, { wahl: true, neu: true })}
     ${neu.length ? `<div class="row" style="margin-top:16px"><button class="btn" data-a="allewaehlen">Alle auswählen</button>
       <button class="btn primary" data-a="entwurf" ${S.auswahl.size ? '' : 'disabled'}>✉️ Email-Entwurf für ${mz(S.auswahl.size, 'Meldung', 'Meldungen')} erstellen</button></div>` : ''}`;
 }
@@ -531,18 +578,33 @@ function zeichne() {
   zeichneNav();
   const ansichten = { meine: ansichtMeine, neu: ansichtNeu, meldung: ansichtMeldung, dokument: ansichtDokument, alle: ansichtAlle, hvmelden: ansichtHvMelden, posteingang: ansichtPosteingang, erinnerungen: ansichtErinnerungen, bereich: ansichtBereich, raumteams: ansichtRaumteams, gewerke: ansichtGewerke };
   $('#content').innerHTML = (ansichten[S.ansicht] || ansichtMeine)();
+  markiereAuswahl();
 }
 
 // ---------- Aktionen ----------
 document.addEventListener('click', ev => {
   if (ev.target.closest('[data-c], a[download], a[href^="tel:"], label.drop, label.wahlbild')) return;
+  const sm = $('#standmenue'); if (sm && !ev.target.closest('#standmenue, [data-a=standwahl]')) sm.remove();
   const el = ev.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, v = el.dataset.v;
   if (a === 'modus') { S.modus = v; S.entwurf = null; merkeUi(); gehe(v === 'hm' ? 'alle' : 'meine'); }
   else if (a === 'gehe') { S.entwurf = null; S.neuDateien = []; gehe(v); }
-  else if (a === 'oeffne') gehe('meldung', v);
+  else if (a === 'oeffne') { const m = DB.meldung(v); if (m && S.modus === 'hm' && m.gesehenHm === false) { m.gesehenHm = true; sichern(); } gehe('meldung', v); }
+  else if (a === 'standwahl') zeigeStandMenue(el, v);
+  else if (a === 'standsetze') { $('#standmenue').remove(); const m = DB.meldung(v); if (setzeStand(m, el.dataset.s)) { sichern(); zeichne(); toast(`${m.id}: ${STATUS[m.status]}`); } }
+  else if (a === 'sortiere') { S.sort = v; merkeUi(); zeichneMappe(); }
+  else if (a === 'wahlweg') { S.auswahl.clear(); markiereAuswahl(); zeichneNav(); }
+  else if (a === 'wahlhv') { S.entwurf = baueEntwurf([...S.auswahl]); gehe('hvmelden'); }
+  else if (a === 'wahlcsv') exportiereCsv([...S.auswahl].map(id => DB.meldung(id)).filter(Boolean), 'Auswahl');
+  else if (a === 'sammelnachricht') {
+    const ml = [...S.auswahl].map(id => DB.meldung(id)).filter(Boolean), namen = [...new Set(ml.map(m => DB.melder(m).name))];
+    $('#sammel-info').textContent = `Geht einzeln an ${namen.slice(0, 6).join(', ')}${namen.length > 6 ? ` und ${namen.length - 6} weitere` : ''}, jeweils zur eigenen Meldung. „{Vorname}“, „{Ticket}“ und „{Titel}“ werden je Meldung eingesetzt.`;
+    $('#sammel textarea').value = `Hallo {Vorname},\n\nzu Deiner Meldung {Ticket} („{Titel}“):\n\n\n\nLiebe Grüße\n${DB.vorname(ich())} (Hausmeisterei)`;
+    $('#sammel').showModal();
+  }
+  else if (a === 'sammelzu') $('#sammel').close();
   else if (a === 'filter') { S.filter = v; S.suche = ''; zeichne(); }
-  else if (a === 'gruppe') { S.gruppe = v; merkeUi(); zeichne(); }
+  else if (a === 'gruppe') { S.gruppe = v; merkeUi(); zeichneMappe(); }
   else if (a === 'csv') exportiereCsv(S.sichtbar || [], 'Meldungen')
   else if (a === 'drucken') window.print();
   else if (a === 'gewerkmail') { ev.preventDefault(); S.entwurf = baueGewerkEntwurf(v); gehe('hvmelden'); }
@@ -624,7 +686,7 @@ document.addEventListener('input', ev => {
   if (z.name === 'tuer' && z.closest('[data-f=neu]')) { z.dataset.hand = z.value ? '1' : ''; return; }
   if (z.name === 'name' && z.closest('[data-f=neu]')) { const t = z.form.tuer; if (!t.dataset.hand) t.value = DB.tuerZuName(z.value); return; }
   if (ev.target.id !== 'suche') return;
-  S.suche = ev.target.value; $('#treffer').innerHTML = trefferListe();
+  S.suche = ev.target.value; zeichneMappe();
   document.querySelectorAll('.kachel').forEach(k => k.classList.toggle('on', !S.suche && k.dataset.v === S.filter));
 });
 document.addEventListener('focusin', ev => { if (ev.target.matches('[data-kombi]')) zeigeOrte(ev.target); });
@@ -652,7 +714,18 @@ document.addEventListener('change', async ev => {
     sichern(); zeichne(); toast('Gespeichert');
   }
   else if (c === 'hvalle') { const m = DB.meldung(el.dataset.id); S.hvAnh = new Set(el.checked ? m.anhaenge.map(x => x.id) : []); zeigeAnhInfo(m); }
-  else if (c === 'auswahl') { el.checked ? S.auswahl.add(el.value) : S.auswahl.delete(el.value); zeichne(); }
+  else if (c === 'auswahl') { el.checked ? S.auswahl.add(el.value) : S.auswahl.delete(el.value); if (S.ansicht === 'alle') { markiereAuswahl(); zeichneNav(); } else zeichne(); }
+  else if (c === 'gruppenwahl') { for (const id of el.dataset.ids.split(',')) el.checked ? S.auswahl.add(id) : S.auswahl.delete(id); markiereAuswahl(); zeichneNav(); }
+  else if (c === 'wahlstand' || c === 'wahlprio' || c === 'wahlgewerk') {
+    if (!el.value) return;
+    const ml = [...S.auswahl].map(id => DB.meldung(id)).filter(Boolean); let n = 0;
+    for (const m of ml) {
+      if (c === 'wahlstand') n += setzeStand(m, el.value) ? 1 : 0;
+      else if (c === 'wahlprio') { const alt = m.dringlichkeit, neu = Number(el.value); if (alt !== neu) { DB.setzePrio(m, neu, alsHm()); DB.eintrag(m, alsHm(), 'hm', `Dringlichkeit geändert: ${DRINGLICHKEIT[alt].kurz} → ${DRINGLICHKEIT[neu].kurz}.`); n++; } }
+      else if (m.gewerk !== el.value) { DB.eintrag(m, alsHm(), 'hm', `Gewerk geändert: ${m.gewerk || '–'} → ${el.value}.`); m.gewerk = el.value; n++; }
+    }
+    sichern(); zeichne(); toast(n ? `${mz(n, 'Meldung', 'Meldungen')} geändert` : 'Nichts zu ändern');
+  }
   else if (c === 'entwurfanhang') S.entwurf.haken[el.value] = el.checked;
   else if (c === 'entwurfdatei') {
     merkeEntwurfFelder();
@@ -671,6 +744,14 @@ document.addEventListener('submit', async ev => {
   ev.preventDefault();
   const form = ev.target, art = form.dataset.f, fd = new FormData(form), f = Object.fromEntries(fd), m = form.dataset.id && DB.meldung(form.dataset.id), p = ich();
   const antwort = ev.submitter && ev.submitter.value;
+  if (art === 'sammel') {
+    const ml = [...S.auswahl].map(id => DB.meldung(id)).filter(Boolean);
+    for (const x of ml) {
+      const empf = DB.melder(x), text = f.text.split('{Vorname}').join(DB.vorname(empf)).split('{Ticket}').join(x.id).split('{Titel}').join(x.titel);
+      DB.eintrag(x, alsHm(), 'hm', `Nachricht an ${DB.vorname(empf)} gesendet (per ${versandWege(x).join(' und ')}).`, DB.neuesDokument({ art: 'nachricht', von: alsHm(), an: empf.name, betreff: 'Nachricht zu ' + x.id + ': ' + x.titel, text }));
+    }
+    $('#sammel').close(); sichern(); zeichne(); toast(`${mz(ml.length, 'Nachricht', 'Nachrichten')} gesendet (im Prototyp nur gespeichert)`); return;
+  }
   if (art === 'neu' || art === 'bearbeiten') {
     f.kontakt = fd.getAll('kontakt');
     if (!f.kontakt.length) return toast('Bitte mindestens einen Kontaktweg auswählen');
@@ -734,6 +815,8 @@ function diktiere(knopf) {
   r.onend = () => { knopf._laeuft = null; knopf.textContent = '🎤 Einsprechen'; knopf.classList.remove('on'); };
   knopf._laeuft = r; knopf.textContent = '⏹ Fertig'; knopf.classList.add('on'); r.start();
 }
+document.addEventListener('toggle', ev => { const d = ev.target; if (d.matches && d.matches('#treffer details.gruppe')) d.open ? S.zu.delete(d.dataset.k) : S.zu.add(d.dataset.k); }, true);
+document.addEventListener('scroll', () => { const sm = $('#standmenue'); if (sm) sm.remove(); }, true);
 // Alle 20 Sekunden nachsehen, ob eine Nachricht über geänderte Dringlichkeit fällig ist
 setInterval(() => {
   const n = DB.verschickePrio(Object.fromEntries([1, 2, 3].map(x => [x, DRINGLICHKEIT[x].lang])));

@@ -3,13 +3,13 @@
 // ALLE PERSONEN UND MELDUNGEN HIER SIND ERFUNDEN.
 
 const BEISPIEL_PERSONEN = [
-  ['Lena Entwurf', '1/02'], ['Paul Skizze', '1/04'], ['Ida Modell', '1/11'], ['Noah Attrappe', '1/15'], ['Greta Platzhalter', '1/18'],
-  ['Emil Testfall', '2/01'], ['Frieda Vorschau', '2/06'], ['Anton Schablone', '2/09'], ['Marta Kulisse', '2/12'], ['Oskar Fantasie', '2/17'],
-  ['Selma Erfunden', '2/20'], ['Kaan Ausgedacht', '3/02'], ['Zofia Demo', '3/08'], ['Henri Probedruck', '3/11'], ['Nour Fiktiv', '3/14'],
-  ['Valentin Blanko', '3/19'], ['Ruth Exempel', '4/03'], ['Milan Pseudonym', '4/07'], ['Elif Namenlos', '4/10'], ['Jakob Irgendwer', '4/16'],
-  ['Carla Jedermann', '5/01'], ['Bruno Musterfrau', '5/05'], ['Hanna Unbekannt', '5/09'], ['Luis Probelauf', '5/13'], ['Tilda Lückenfüller', '5/18'],
+  ['Lena Entwurf', '2'], ['Paul Skizze', '4'], ['Ida Modell', '11'], ['Noah Attrappe', '15'], ['Greta Platzhalter', '18'],
+  ['Emil Testfall', '1'], ['Frieda Vorschau', '6'], ['Anton Schablone', '9'], ['Marta Kulisse', '12'], ['Oskar Fantasie', '17'],
+  ['Selma Erfunden', '20'], ['Kaan Ausgedacht', '22'], ['Zofia Demo', '8'], ['Henri Probedruck', '31'], ['Nour Fiktiv', '34'],
+  ['Valentin Blanko', '19'], ['Ruth Exempel', '23'], ['Milan Pseudonym', '27'], ['Elif Namenlos', '30'], ['Jakob Irgendwer', '36'],
+  ['Carla Jedermann', '41'], ['Bruno Musterfrau', '45'], ['Hanna Unbekannt', '49'], ['Luis Probelauf', '33'], ['Tilda Lückenfüller', '38'],
   // Mitwohnende: teilen sich ein Top mit jemandem von oben, damit sich die gemeinsame Sicht ausprobieren lässt
-  ['Ben Beispiel', '1/07'], ['Nora Entwurf', '1/02'], ['Sami Skizze', '1/04'],
+  ['Ben Beispiel', '7'], ['Nora Entwurf', '2'], ['Sami Skizze', '4'],
 ];
 
 // Ansprechpersonen der Raumteams im Beispiel: nur zwei Teams haben schon jemanden benannt

@@ -31,6 +31,10 @@
 <dialog id="hinweis"><button class="kreuz" data-a="hinweiszu" aria-label="Schließen">✕</button>
   <div class="hinweis-icon">✅</div><h2>Meldung angekommen</h2><p id="hinweis-text"></p>
   <div class="row" style="justify-content:center"><button class="btn primary" data-a="hinweiszu">Alles klar</button></div></dialog>
+<dialog id="sammel"><button class="kreuz" data-a="sammelzu" aria-label="Schließen">✕</button>
+  <h2>Nachricht an die Meldenden</h2><p class="hint" id="sammel-info"></p>
+  <form data-f="sammel"><textarea name="text" required style="min-height:220px"></textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-a="sammelzu">Abbrechen</button><button class="btn primary">Senden</button></div></form></dialog>
 <div class="toast" id="toast" hidden></div>
 <script src="beispiele.js"></script>
 <script src="daten.js"></script>
