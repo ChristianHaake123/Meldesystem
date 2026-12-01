@@ -176,8 +176,7 @@ function liste(meldungen, mitPerson, opt) {
     return `
     <div class="ticket ${fertig ? 'fertig' : `d${m.dringlichkeit}-rand`} ${o.wahl && S.auswahl.has(m.id) ? 'gewaehlt' : ''}" data-a="oeffne" data-v="${m.id}" data-id="${m.id}" tabindex="0" role="button">
       ${o.neu && m.gesehenHm === false ? '<span class="neu-marke" title="Noch nicht geöffnet">NEU</span>' : ''}
-      ${o.wahl ? `<input type="checkbox" class="punkt" data-c="auswahl" value="${m.id}" ${S.auswahl.has(m.id) ? 'checked' : ''} aria-label="${m.id} auswählen">` : ''}
-      <div class="ticket-icon">${ORT_ICON[m.ort] || '📍'}</div>
+      ${o.wahl ? `<label class="wahlzone" title="Auswählen"><input type="checkbox" class="punkt" data-c="auswahl" value="${m.id}" ${S.auswahl.has(m.id) ? 'checked' : ''} aria-label="${m.id} auswählen"><span class="ticket-icon">${ORT_ICON[m.ort] || '📍'}</span></label>` : `<div class="ticket-icon">${ORT_ICON[m.ort] || '📍'}</div>`}
       <div class="ticket-main"><div class="ticket-ort">${esc(m.ort + top)}${mitPerson ? ` <span class="ort-name">· ${esc(p.name)}</span>` : ''}</div><div class="ticket-titel">${esc(m.titel)}</div>
         <div class="hint"><span class="nr">${m.id}</span> · ${datum(m.erstellt)}${m.anhaenge.length ? ` · 📎 ${m.anhaenge.length}` : ''}</div></div>
       <div class="ticket-pills">${fertig ? '<span></span>' : pillD(m.dringlichkeit)}${o.stand ? `<button type="button" class="pill s-${m.status} standknopf" data-a="standwahl" data-v="${m.id}" title="Stand ändern">${STATUS[m.status]} <span aria-hidden="true">▾</span></button>` : pillS(m.status)}</div>
@@ -811,10 +810,11 @@ function zeichne() {
 
 // ---------- Aktionen ----------
 document.addEventListener('click', ev => {
-  if (ev.target.closest('[data-c], a[download], a[href^="tel:"], label.drop, label.wahlbild')) return;
+  if (ev.target.closest('[data-c], a[download], a[href^="tel:"], label.drop, label.wahlbild, label.wahlzone')) return;
   const sm = $('#standmenue'); if (sm && !ev.target.closest('#standmenue, [data-a=standwahl]')) sm.remove();
   const el = ev.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, v = el.dataset.v;
+  if (a === 'oeffne' && S.rueck && S.modus === 'hm' && S.ansicht === 'alle' && el.querySelector('.punkt')) { S.auswahl.has(v) ? S.auswahl.delete(v) : S.auswahl.add(v); markiereAuswahl(); zeichneNav(); return; }
   if (a === 'modus') { S.modus = v; S.entwurf = null; merkeUi(); gehe(v === 'hm' ? 'alle' : 'meine'); }
   else if (a === 'gehe') { if (v !== 'gewerke') S.rueck = null; S.entwurf = null; S.neuDateien = []; gehe(v); }
   else if (a === 'oeffne') { const m = DB.meldung(v); if (m && S.modus === 'hm' && m.gesehenHm === false) { m.gesehenHm = true; sichern(); } gehe('meldung', v); }
