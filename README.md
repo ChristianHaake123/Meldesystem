@@ -5,6 +5,7 @@ Internes Meldesystem für Schäden und Störungen im Haus. Ziel ist eine Nextclo
 
 - **Ausprobieren:** https://christianhaake123.github.io/Meldesystem/
 - **Konzept und Stand:** [KONZEPT.md](KONZEPT.md)
+- **Übergabe für die Nextcloud-Admins:** [docs/Uebergabe-Nextcloud.pdf](docs/Uebergabe-Nextcloud.pdf)
 
 ## Was der Prototyp ist
 
