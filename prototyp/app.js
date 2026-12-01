@@ -645,7 +645,7 @@ function aktionsbox() {
   const ml = [...S.auswahl].map(id => DB.meldung(id)).filter(Boolean), personen = new Set(ml.map(m => DB.melder(m).name)).size;
   return `<div class="aktionsbox"><div class="row spread"><strong>${mz(ml.length, 'Meldung', 'Meldungen')} ausgewählt</strong><button class="btn small" data-a="wahlweg">Aufheben</button></div>
     <button class="btn small" data-a="sammelnachricht">💬 Nachricht an ${mz(personen, 'meldende Person', 'meldende Personen')}</button>
-    <button class="btn small" data-a="wahlhv">✉️ Gemeinsam an die HV melden</button>
+    <button class="btn small hv-knopf ${S.rueck ? 'stark' : ''}" data-a="wahlhv">✉️ Gemeinsam an die HV melden</button>
     <label>Stand ändern<select data-c="wahlstand"><option value="">wählen …</option>${Object.keys(STATUS).map(s => `<option value="${s}">${STATUS[s]}</option>`).join('')}</select></label>
     <label>Dringlichkeit ändern<select data-c="wahlprio"><option value="">wählen …</option>${[1, 2, 3].map(n => `<option value="${n}">${n}. ${DRINGLICHKEIT[n].kurz}</option>`).join('')}</select></label>
     <label>Gewerk zuordnen<select data-c="wahlgewerk"><option value="">wählen …</option>${GEWERKE.map(g => `<option>${g}</option>`).join('')}</select></label>

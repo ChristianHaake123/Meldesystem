@@ -768,3 +768,9 @@ textarea { overflow: hidden; resize: none; transition: height .2s ease; }
 .anwahl[hidden] { display: none; }
 #hvextra:empty { display: none; }
 @media (max-width: 820px) { .anwahl { grid-template-columns: 1fr; } }
+
+/* „Gemeinsam an die HV melden“ in der Aktionsbox: orange getönt wie die HV-Pille; kräftig, wenn man zum Bündeln hergekommen ist */
+.aktionsbox .btn.hv-knopf { background: color-mix(in srgb, var(--d2) 22%, var(--bg)); border-color: color-mix(in srgb, var(--d2) 60%, transparent); }
+.aktionsbox .btn.hv-knopf:hover { background: color-mix(in srgb, var(--d2) 36%, var(--bg)); }
+.aktionsbox .btn.hv-knopf.stark { background: var(--d2); border-color: var(--d2); color: #2b1a00; font-size: 15.5px; padding: 10px 14px; box-shadow: 0 0 0 0 color-mix(in srgb, var(--d2) 60%, transparent); animation: hv-puls 1.8s ease-out 3; }
+@keyframes hv-puls { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--d2) 65%, transparent); } 100% { box-shadow: 0 0 0 12px transparent; } }
