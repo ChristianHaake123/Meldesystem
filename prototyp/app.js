@@ -420,15 +420,35 @@ function zusZeigen(form) {
   const n = leute.length + form.adressen.value.split(/[,;\s]+/).filter(x => x.includes('@')).length;
   form.querySelector('.zus-senden').disabled = !n; form.querySelector('.zus-senden').textContent = n ? `Weiterleiten an ${mz(n, 'Person', 'Personen')}` : 'Weiterleiten';
 }
+// Das Blatt: die Zusammenfassung als gestaltete Übersicht. Alle Texte darin lassen sich direkt anklicken und ändern.
+function zusBlatt(m, variante) {
+  const d = KI.zusDaten(m, variante), offen = m.status !== 'erledigt', feld = 'contenteditable="plaintext-only" spellcheck="false"';
+  return `<div class="zb-kopf ${offen ? 'd' + m.dringlichkeit + '-ton' : 'ok-ton'}"><div class="ticket-icon gross">${ORT_ICON[m.ort] || '📍'}</div>
+      <div class="zb-kopftext"><div class="zb-titel" ${feld}>${esc(d.titel)}</div>
+        <div class="row"><span class="pill nr-pill">${m.id}</span>${pillS(m.status)}${offen ? pillD(m.dringlichkeit) : ''}<span class="hint">Stand am ${datum(DB.jetzt())}</span></div></div></div>
+    <div class="zb-fakten">${d.fakten.map(([icon, name, wert]) => `<div class="zb-fakt"><span class="zb-icon">${icon}</span><div><small>${esc(name)}</small><div class="zb-wert" ${feld}>${esc(wert)}</div></div></div>`).join('')}</div>
+    ${d.worum ? `<div class="zb-block"><h4>Worum es geht</h4><div class="zb-worum" ${feld}>${esc(d.worum)}</div></div>` : ''}
+    <div class="zb-block"><h4>${variante ? 'Verlauf' : 'Das Wichtigste'} <span class="hint">${d.eintraege.length} von ${d.gesamt} Einträgen</span></h4>
+      <ul class="zb-lauf">${d.eintraege.map(e => `<li class="${e.art}"><span class="zb-tag">${esc(e.tag)}</span><span class="zb-text" ${feld}>${esc(e.text)}</span><button type="button" class="kartenkreuz" data-a="zbweg" aria-label="Eintrag entfernen" title="Aus der Zusammenfassung nehmen">✕</button></li>`).join('')}</ul></div>
+    <div class="zb-naechst"><span class="zb-icon">➡️</span><div><h4>Aktueller Stand und nächster Schritt</h4><div class="zb-naechst-text" ${feld}>${esc(d.naechst)}</div></div></div>`;
+}
+// Text der Zusammenfassung, so wie sie gerade im Blatt steht (für Kopieren, Textdatei und Weiterleiten)
+function zusText(form) {
+  const b = form.querySelector('.zus-blatt'), m = DB.meldung(form.dataset.id), q = (s, w = b) => { const e = w.querySelector(s); return e ? e.innerText.replace(/\s+\n/g, '\n').trim() : ''; };
+  const worum = q('.zb-worum'), lauf = [...b.querySelectorAll('.zb-lauf li')].map(li => `– ${q('.zb-tag', li)}: ${q('.zb-text', li)}`);
+  return [`Zusammenfassung ${m.id}: ${q('.zb-titel')}`, `Stand am ${datum(DB.jetzt())}: ${STATUS[m.status]}${m.status !== 'erledigt' ? ' · Dringlichkeit: ' + DRINGLICHKEIT[m.dringlichkeit].lang : ''}`, '',
+    ...[...b.querySelectorAll('.zb-fakt')].map(f => `${q('small', f)}: ${q('.zb-wert', f)}`), '',
+    ...(worum ? ['Worum es geht:', worum, ''] : []), 'Verlauf:', ...lauf, '', 'Aktueller Stand und nächster Schritt:', q('.zb-naechst-text')].join('\n');
+}
 function oeffneZus(id) {
   const m = DB.meldung(id), form = $('#zus-form');
   form.dataset.id = id; form.dataset.variante = 0;
   form.innerHTML = `<input type="hidden" name="empf" value=""><input type="hidden" name="kanal" value="matrix">
-    <section class="m-teil"><div class="row spread"><h3>Zusammenfassung <span class="hint">(kannst Du frei ändern)</span></h3>
+    <section class="m-teil"><div class="row spread"><h3>Zusammenfassung <span class="hint">(Texte anklicken zum Ändern)</span></h3>
       <div class="row ki" style="margin:0"><button type="button" class="btn small" data-a="zusneu">✨ Ausführlicher</button><span class="hint zus-ton">kurz · simuliert</span></div></div>
-      <textarea name="text"></textarea></section>
+      <div class="zus-blatt">${zusBlatt(m, 0)}</div></section>
     <section class="m-teil"><h3>Exportieren</h3>
-      <div class="row"><button type="button" class="btn small" data-a="zuskopie">📋 Kopieren</button><button type="button" class="btn small" data-a="zustxt">⬇ Textdatei</button><button type="button" class="btn small" data-a="zuspdf">🖨 PDF / Drucken</button></div></section>
+      <div class="exportreihe"><button type="button" class="exportkarte" data-a="zuskopie"><span>📋</span>Kopieren<small>als Text</small></button><button type="button" class="exportkarte" data-a="zustxt"><span>⬇️</span>Textdatei<small>speichern</small></button><button type="button" class="exportkarte" data-a="zuspdf"><span>🖨️</span>PDF<small>oder drucken</small></button></div></section>
     <section class="m-teil"><h3>Weiterleiten <span class="hint">(an eine oder mehrere Personen)</span></h3>
       <div class="empfaenger"></div>
       <select data-c="zempfwahl" aria-label="Person für die Weiterleitung" hidden></select>
@@ -436,8 +456,7 @@ function oeffneZus(id) {
       <input type="text" name="adressen" placeholder="Weitere Email-Adressen, mit Komma getrennt (z. B. die Hausverwaltung)" autocomplete="off">
       <input type="text" name="betreff" value="${esc(`Zusammenfassung ${m.id}: ${m.titel}`)}" aria-label="Betreff"></section>
     <div class="row m-fuss"><button type="button" class="btn" data-a="zuszu">Schließen</button><button class="btn primary zus-senden" disabled>Weiterleiten</button></div>`;
-  form.text.value = KI.zusammenfassung(m, 0);
-  $('#zus').showModal(); zusZeigen(form); wachse(form.text, true);
+  $('#zus').showModal(); zusZeigen(form);
 }
 
 // Textfelder wachsen mit dem Inhalt, weich animiert und ohne Scrollbalken
@@ -755,13 +774,15 @@ document.addEventListener('click', ev => {
   else if (a === 'zuszu') $('#zus').close();
   else if (a === 'zusneu') {
     const fm = el.closest('form'), info = fm.querySelector('.zus-ton'); el.disabled = true; info.textContent = '✨ schreibt …';
-    setTimeout(() => { if (!el.isConnected) return; const n = (Number(fm.dataset.variante) + 1) % 2; fm.dataset.variante = n; fm.text.value = KI.zusammenfassung(DB.meldung(fm.dataset.id), n); wachse(fm.text); el.disabled = false; el.textContent = n ? '✨ Kürzer' : '✨ Ausführlicher'; info.textContent = (n ? 'ausführlich' : 'kurz') + ' · simuliert'; }, 700);
+    setTimeout(() => { if (!el.isConnected) return; const n = (Number(fm.dataset.variante) + 1) % 2; fm.dataset.variante = n; fm.querySelector('.zus-blatt').innerHTML = zusBlatt(DB.meldung(fm.dataset.id), n); fm.querySelector('.zus-blatt').classList.remove('frisch'); void fm.offsetWidth; fm.querySelector('.zus-blatt').classList.add('frisch'); el.disabled = false; el.textContent = n ? '✨ Kürzer' : '✨ Ausführlicher'; info.textContent = (n ? 'ausführlich' : 'kurz') + ' · simuliert'; }, 700);
   }
-  else if (a === 'zuskopie') { const text = el.closest('form').text.value, ok = () => toast('Zusammenfassung kopiert'); if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, () => toast('Kopieren nicht möglich')); else { const x = el.closest('form').text; x.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('Kopieren nicht möglich'); } } }
-  else if (a === 'zustxt') { const fm = el.closest('form'), l = document.createElement('a'); l.href = URL.createObjectURL(new Blob(['\ufeff' + fm.text.value.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' })); l.download = `Zusammenfassung-${fm.dataset.id}.txt`; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); toast('Als Textdatei gespeichert'); }
+  else if (a === 'zuskopie') { const text = zusText(el.closest('form')), ok = () => toast('Zusammenfassung kopiert'); if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, () => toast('Kopieren nicht möglich')); else { const x = document.createElement('textarea'); x.value = text; el.closest('dialog').append(x); x.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('Kopieren nicht möglich'); } x.remove(); } }
+  else if (a === 'zbweg') el.closest('li').remove();
+  else if (a === 'zustxt') { const fm = el.closest('form'), l = document.createElement('a'); l.href = URL.createObjectURL(new Blob(['\ufeff' + zusText(fm).replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' })); l.download = `Zusammenfassung-${fm.dataset.id}.txt`; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); toast('Als Textdatei gespeichert'); }
   else if (a === 'zuspdf') {
     const fm = el.closest('form'); let b = $('#druckbereich'); if (!b) { b = document.createElement('div'); b.id = 'druckbereich'; document.body.append(b); }
-    b.innerHTML = `<h1>${esc(fm.betreff.value)}</h1><pre>${esc(fm.text.value)}</pre><p>Erstellt am ${zeit(DB.jetzt())} · Meldesystem Treibhaus Donaufeld</p>`;
+    b.innerHTML = `<div class="zus-blatt">${fm.querySelector('.zus-blatt').innerHTML}</div><p class="druckfuss">Erstellt am ${zeit(DB.jetzt())} · Meldesystem Treibhaus Donaufeld</p>`;
+    b.querySelectorAll('button').forEach(x => x.remove()); b.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
     document.body.classList.add('nur-zus'); window.addEventListener('afterprint', () => document.body.classList.remove('nur-zus'), { once: true }); window.print();
   }
   else if (a === 'zempfweg') { const fm = el.closest('form'); fm.empf.value = idListe(fm.empf.value).filter(x => x !== v).join(','); zusZeigen(fm); }
@@ -970,7 +991,7 @@ document.addEventListener('submit', async ev => {
   if (art === 'zus') {
     const x = DB.meldung(form.dataset.id), leute = idListe(f.empf).map(id => DB.person(id)).filter(Boolean), adressen = f.adressen.split(/[,;\s]+/).filter(a => a.includes('@'));
     if (!leute.length && !adressen.length) return toast('Bitte mindestens eine Person oder Adresse angeben');
-    const hm = S.modus === 'hm', von = hm ? alsHm() : p.name, matrix = f.kanal === 'matrix';
+    const hm = S.modus === 'hm', von = hm ? alsHm() : p.name, matrix = f.kanal === 'matrix'; f.text = zusText(form);
     const doks = [...leute.map(l => DB.neuesDokument({ art: matrix ? 'nachricht' : 'email', von, an: matrix ? l.name : (l.email || l.name), betreff: f.betreff, text: f.text })),
       ...adressen.map(a => DB.neuesDokument({ art: 'email', von: hm ? DB.d.einstellungen.absender : von, an: a, betreff: f.betreff, text: f.text }))];
     DB.eintrag(x, von, hm ? 'hm' : 'mieter', `✨ Zusammenfassung weitergeleitet${leute.length ? ` per ${matrix ? 'Matrix' : 'Email'} an ${DB.reihe(leute.map(l => l.name))}` : ''}${adressen.length ? `${leute.length ? ' und' : ''} per Email an ${DB.reihe(adressen)}` : ''}.`, doks[0]);
