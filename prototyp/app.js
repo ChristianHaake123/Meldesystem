@@ -42,6 +42,25 @@ function kopiere(text) {
   const alt = () => { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('Kopieren nicht möglich'); } t.remove(); };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, alt); else alt();
 }
+// Feld „An“ für Emails an die Hausverwaltung: Hauptadresse plus beliebig viele weitere Empfänger (eintippen oder aus dem Haus wählen)
+const anFeld = (wert, weitere = '') => `<div class="anfeld"><input type="text" name="an" required value="${esc(wert)}" aria-label="An">
+    <input type="hidden" name="weitereAn" value="${esc(weitere)}"><div class="anzusatz"></div>
+    <div class="anwahl" hidden><select data-c="anperson" aria-label="Person aus dem Haus"><option value="">Person aus dem Haus …</option>${DB.d.personen.filter(x => x.id !== 'aghaus' && x.email).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(x => `<option value="${esc(x.email)}">${esc(x.name)} · ${esc(x.email)}</option>`).join('')}</select>
+      <input type="text" data-c="anfrei" placeholder="oder Adresse eintippen und Enter" autocomplete="off" aria-label="Weitere Adresse"></div></div>`;
+const anListe = feld => feld.querySelector('[name=weitereAn]').value.split('|').filter(Boolean);
+function anZeigen(feld) {
+  const l = anListe(feld);
+  feld.querySelector('.anzusatz').innerHTML = l.map(a => `<span class="anchip">${esc(a)}<button type="button" data-a="anweg" data-v="${esc(a)}" aria-label="${esc(a)} entfernen" title="Entfernen">✕</button></span>`).join('')
+    + '<button type="button" class="plus klein mini" data-a="anplus" aria-label="Weiteren Empfänger hinzufügen" title="Weiteren Empfänger hinzufügen"><span>+</span></button>' + (l.length ? '' : '<span class="hint">weitere Empfänger</span>');
+  if (S.entwurf && feld.closest('[data-f=hvsenden]')) S.entwurf.weitere = l.join('|');
+}
+function anDazu(feld, adresse) {
+  const a = String(adresse).trim().replace(/[,;]+$/, ''); if (!a) return;
+  if (!a.includes('@')) return toast('Bitte eine Email-Adresse eintragen');
+  feld.querySelector('[name=weitereAn]').value = [...new Set([...anListe(feld), a])].join('|'); anZeigen(feld);
+}
+const alleAn = f => [f.an, ...(f.weitereAn || '').split('|')].map(x => x.trim()).filter(Boolean).join(', ');
+
 // Telefonnummern, Email-Adressen und Matrix-Namen werden überall anklickbar: ein Klick kopiert sie.
 // Gilt nicht für die Texte von Emails und Nachrichten selbst. Erwartet bereits maskierten Text (esc).
 const KOPIER_MUSTER = /@[\w.-]+:[\w.-]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?<![\w-])(?:\+|0)\d[\d \/()-]{5,}\d/g;
@@ -289,10 +308,12 @@ function ansichtMeldung() {
         <details class="klapp ton-orange" id="k-hv"><summary class="btn">✉️ Nachricht an die Hausverwaltung</summary>
           <form data-f="nachricht" data-id="${m.id}" data-an="hv">
           <div class="row" style="margin-top:8px"><button type="button" class="btn small" data-a="hvbuendeln" data-v="${m.id}">＋ Mit weiteren Meldungen bündeln</button>${gleiche.length ? `<button type="button" class="btn small" data-a="gewerkmail" data-v="${esc(m.gewerk)}">🧑‍🔧 Alle ${gleiche.length + 1} für ${esc(m.gewerk)} bündeln</button>` : ''}</div>
-          <label>An</label><input type="email" name="an" required value="${esc(DB.d.einstellungen.hvEmail)}">
+          <label>An</label>${anFeld(DB.d.einstellungen.hvEmail)}
           <label>Betreff</label><input type="text" name="betreff" required value="${esc(`Ergänzung zu ${m.id}${m.hvNr ? ` (Ihre Nummer: ${m.hvNr})` : ''}: ${m.titel}`)}">
           <label>Text</label>${kiZeile('hv-einzel', m.id)}<textarea name="text" required>${esc(hvEinzelText(m))}</textarea>
-          ${m.anhaenge.length ? `<label class="haken"><input type="checkbox" data-c="hvalle" data-id="${m.id}"> Anhänge von ${esc(DB.vorname(p))} mitsenden (${m.anhaenge.length})</label>` : '<p class="hint">Zu dieser Meldung gibt es keine Anhänge.</p>'}
+          ${m.anhaenge.length ? `<label class="haken"><input type="checkbox" data-c="hvalle" data-id="${m.id}"> Anhänge von ${esc(DB.vorname(p))} mitsenden (${m.anhaenge.length})</label>` : ''}
+          <div id="hvextra" class="anhaenge"></div>
+          <label class="drop klein"><input type="file" multiple data-c="hvextradatei" accept="image/*,.pdf,.doc,.docx,.txt"><span>📎 Eigene Datei anhängen</span></label>
           <div class="row" style="margin-top:10px">${m.anhaenge.length ? `<button type="button" class="btn small" data-a="anhwahl" data-v="${m.id}">📎 Einzelne Anhänge mitsenden</button><span class="hint" id="anhinfo"></span>` : ''}
             <button class="btn primary" style="margin-left:auto">Senden</button></div></form></details>
         <details class="klapp ton-blau" id="k-weitere"><summary class="btn">📨 Nachricht an weitere Person</summary>
@@ -536,7 +557,7 @@ function baueEntwurf(ids, nachfassen) {
 }
 function merkeEntwurfFelder() {
   const f = $('[data-f=hvsenden]'); if (!f || !S.entwurf) return;
-  Object.assign(S.entwurf, { an: f.an.value, betreff: f.betreff.value, text: f.text.value });
+  Object.assign(S.entwurf, { an: f.an.value, weitere: f.weitereAn.value, betreff: f.betreff.value, text: f.text.value });
 }
 
 // ---------- Hausmeisterei ----------
@@ -696,13 +717,12 @@ function ansichtHvMelden() {
     return `${zurueck('entwurfzu', '', e.gewerk ? 'Zurück zu den Gewerken' : 'Zurück zur Auswahl')}
       <h1>Email an die Hausverwaltung</h1><p class="sub">Entwurf für ${mz(e.ids.length, 'Meldung', 'Meldungen')}. Du kannst alles anpassen.</p>
       <form class="form card" style="max-width:860px" data-f="hvsenden">
-        <label style="margin-top:0">An</label><input type="email" name="an" value="${esc(e.an)}">
+        <label style="margin-top:0">An</label>${anFeld(e.an, e.weitere || '')}
         <label>Betreff</label><input type="text" name="betreff" value="${esc(e.betreff)}">
         <label>Text</label>${kiZeile('hv-sammel')}<textarea class="mail" name="text">${esc(e.text)}</textarea>
-        <label>Anhänge <span class="hint">(anhaken, was mitgeschickt werden soll)</span></label>
+        ${gruppen.length || e.extra.length ? '<label>Anhänge <span class="hint">(anhaken, was mitgeschickt werden soll)</span></label>' : '<label>Anhänge</label>'}
         ${gruppen.map(m => `<div class="anhang-gruppe"><span class="pill nr-pill">${m.id}</span> ${esc(m.titel)}<div class="anhaenge">${m.anhaenge.map(a => anhangHtml(a, { an: e.haken[a.id] })).join('')}</div></div>`).join('')}
         ${e.extra.length ? `<div class="anhang-gruppe">Zusätzlich hochgeladen<div class="anhaenge">${e.extra.map(a => anhangHtml(a, { an: e.haken[a.id] })).join('')}</div></div>` : ''}
-        ${!gruppen.length && !e.extra.length ? '<p class="hint">Zu diesen Meldungen gibt es keine Dateien.</p>' : ''}
         <label class="drop klein"><input type="file" multiple data-c="entwurfdatei" accept="image/*,.pdf,.doc,.docx,.txt"><span>📎 Weitere Datei hochladen</span></label>
         <label>Erinnere mich, wenn die Hausverwaltung nicht antwortet</label>${tageRegler('tage', 7)}
         <div class="row" style="margin-top:18px"><button class="btn primary">Senden</button><span class="hint">Im Prototyp wird nichts verschickt, nur im Verlauf gespeichert.</span></div>
@@ -767,6 +787,10 @@ function ansichtErinnerungen() {
   return h;
 }
 
+function zeigeHvExtra() {
+  const b = $('#hvextra'); if (!b) return;
+  b.innerHTML = S.hvExtra.map(x => `<div class="anhang-wrap">${anhangHtml(x)}<button type="button" class="kreuz klein" data-a="hvextraweg" data-v="${x.id}" aria-label="${esc(x.name)} entfernen" title="Entfernen">✕</button></div>`).join('');
+}
 function zeigeAnhInfo(m) {
   const n = S.hvAnh.size, alle = $('[data-c=hvalle]');
   if (alle) alle.checked = n === m.anhaenge.length;
@@ -775,14 +799,14 @@ function zeigeAnhInfo(m) {
 
 // ---------- Zeichnen ----------
 function zeichne() {
-  S.hvAnh = new Set();
+  S.hvAnh = new Set(); S.hvExtra = [];
   DB.verschickeAbfragen();
   DB.verschickePrio(Object.fromEntries([1, 2, 3].map(n => [n, DRINGLICHKEIT[n].lang])));
   zeichneNav();
   const ansichten = { meine: ansichtMeine, neu: ansichtNeu, meldung: ansichtMeldung, dokument: ansichtDokument, alle: ansichtAlle, hvmelden: ansichtHvMelden, posteingang: ansichtPosteingang, erinnerungen: ansichtErinnerungen, bereich: ansichtBereich, raumteams: ansichtRaumteams, gewerke: ansichtGewerke };
   try { $('#content').innerHTML = (ansichten[S.ansicht] || ansichtMeine)(); }
   catch (e) { console.error(e); $('#content').innerHTML = '<div class="empty"><div class="empty-icon">🔄</div><strong>Die Seite ist nicht auf dem neuesten Stand.</strong><br>Bitte einmal mit Strg+F5 neu laden.<br><span class="hint">' + esc(e.message) + '</span></div>'; }
-  markiereAuswahl(); wachseAlle(true);
+  markiereAuswahl(); wachseAlle(true); document.querySelectorAll('.anfeld').forEach(anZeigen);
 }
 
 // ---------- Aktionen ----------
@@ -792,7 +816,7 @@ document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, v = el.dataset.v;
   if (a === 'modus') { S.modus = v; S.entwurf = null; merkeUi(); gehe(v === 'hm' ? 'alle' : 'meine'); }
-  else if (a === 'gehe') { S.entwurf = null; S.neuDateien = []; gehe(v); }
+  else if (a === 'gehe') { if (v !== 'gewerke') S.rueck = null; S.entwurf = null; S.neuDateien = []; gehe(v); }
   else if (a === 'oeffne') { const m = DB.meldung(v); if (m && S.modus === 'hm' && m.gesehenHm === false) { m.gesehenHm = true; sichern(); } gehe('meldung', v); }
   else if (a === 'standwahl') zeigeStandMenue(el, v);
   else if (a === 'hmprio') { const m = DB.meldung(el.dataset.id), alt = m.dringlichkeit, neu = Number(v); if (alt !== neu) { DB.setzePrio(m, neu, alsHm()); DB.eintrag(m, alsHm(), 'hm', `Dringlichkeit geändert: ${DRINGLICHKEIT[alt].kurz} → ${DRINGLICHKEIT[neu].kurz}.`); sichern(); zeichne(); toast('Dringlichkeit: ' + DRINGLICHKEIT[neu].kurz); } }
@@ -800,6 +824,9 @@ document.addEventListener('click', ev => {
   else if (a === 'massnahme') oeffneMassnahme(v);
   else if (a === 'massnahmezu') $('#massnahme').close();
   else if (a === 'zusammen') oeffneZus(v);
+  else if (a === 'anplus') { const w = el.closest('.anfeld').querySelector('.anwahl'); w.hidden = !w.hidden; if (!w.hidden) w.querySelector('[data-c=anfrei]').focus(); }
+  else if (a === 'anweg') { const feld = el.closest('.anfeld'); feld.querySelector('[name=weitereAn]').value = anListe(feld).filter(x => x !== v).join('|'); anZeigen(feld); }
+  else if (a === 'hvextraweg') { S.hvExtra = S.hvExtra.filter(x => x.id !== v); zeigeHvExtra(); }
   else if (a === 'werledigt' || a === 'wspaeter' || a === 'wnach') {
     const m = DB.meldung(el.dataset.id), w = (m.weitere || []).find(x => x.id === v); if (!w) return;
     if (a === 'wnach') { gehe('meldung', m.id); const d = $('#k-weitere'); d.open = true; d.querySelector('[name=an]').value = w.an; d.querySelector('[name=betreff]').value = 'Nachfrage zu ' + m.id + ': ' + m.titel; d.scrollIntoView({ block: 'center' }); d.querySelector('textarea').focus({ preventScroll: true }); return; }
@@ -834,7 +861,7 @@ document.addEventListener('click', ev => {
     setTimeout(() => { if (!el.isConnected) return; const n = (Number(fm.dataset.variante) + 1) % 3; fm.dataset.variante = n; delete fm.text.dataset.hand; fm.text.value = massnahmeText(fm, n); wachse(fm.text); el.disabled = false; el.textContent = '✨ Anderer Vorschlag'; info.textContent = 'Vorschlag: ' + KI.toeneMassnahme[n] + '. Simuliert, bitte prüfen.'; }, 700);
   }
   else if (a === 'massnahmefertig') { const m = DB.meldung(el.dataset.id), x = (m.massnahmen || []).find(y => y.id === v); if (x) { x.erledigt = DB.jetzt(); DB.eintrag(m, alsHm(), 'hm', `🧰 Maßnahme erledigt: ${x.wer}${x.was ? ' · ' + x.was : ''}.`); sichern(); zeichne(); toast('Maßnahme erledigt'); } }
-  else if (a === 'hvbuendeln') { S.auswahl = new Set([v]); S.filter = 'offen'; S.suche = ''; gehe('alle'); toast('Weitere Meldungen anhaken, dann „Gemeinsam an die HV melden“'); }
+  else if (a === 'hvbuendeln') { S.rueck = v; S.auswahl = new Set([v]); S.filter = 'offen'; S.suche = ''; gehe('alle'); toast('Weitere Meldungen anhaken, dann „Gemeinsam an die HV melden“'); }
   else if (a === 'plus') { const mn = el.parentElement.querySelector('.plus-menue'); mn.hidden = !mn.hidden; el.setAttribute('aria-expanded', !mn.hidden); el.classList.toggle('on', !mn.hidden); }
   else if (a === 'plusgeh') {
     const li = el.closest('.plus-li'); li.querySelector('.plus-menue').hidden = true; li.querySelector('.plus').classList.remove('on');
@@ -849,7 +876,7 @@ document.addEventListener('click', ev => {
   }
   else if (a === 'standsetze') { $('#standmenue').remove(); const m = DB.meldung(v); if (setzeStand(m, el.dataset.s)) { sichern(); zeichne(); toast(`${m.id}: ${STATUS[m.status]}`); } }
   else if (a === 'sortiere') { S.sort = v; merkeUi(); zeichneMappe(); }
-  else if (a === 'wahlweg') { S.auswahl.clear(); markiereAuswahl(); zeichneNav(); }
+  else if (a === 'wahlweg') { S.rueck = null; S.auswahl.clear(); markiereAuswahl(); zeichneNav(); }
   else if (a === 'wahlhv') { S.entwurf = baueEntwurf([...S.auswahl]); gehe('hvmelden'); }
   else if (a === 'wahlcsv') exportiereCsv([...S.auswahl].map(id => DB.meldung(id)).filter(Boolean), 'Auswahl');
   else if (a === 'sammelnachricht') {
@@ -863,11 +890,11 @@ document.addEventListener('click', ev => {
   else if (a === 'gruppe') { S.gruppe = v; merkeUi(); zeichneMappe(); }
   else if (a === 'csv') exportiereCsv(S.sichtbar || [], 'Meldungen')
   else if (a === 'drucken') window.print();
-  else if (a === 'gewerkmail') { ev.preventDefault(); S.entwurf = baueGewerkEntwurf(v); gehe('hvmelden'); }
+  else if (a === 'gewerkmail') { ev.preventDefault(); S.rueck = S.ansicht === 'meldung' ? S.meldungId : null; S.entwurf = baueGewerkEntwurf(v); gehe('hvmelden'); }
   else if (a === 'diktat') diktiere(el);
   else if (a === 'dok') oeffneDok(v);
   else if (a === 'dokzu') { const z = S.zurueck || { ansicht: S.modus === 'hm' ? 'alle' : 'meine' }; S.zurueck = null; gehe(z.ansicht, z.meldungId); }
-  else if (a === 'bild') { const b = DB.anhang(v) || (S.entwurf && S.entwurf.extra.find(x => x.id === v)) || S.neuDateien.find(x => x.id === v); if (b) { $('#lightbox img').src = b.daten; $('#lightbox figcaption').textContent = b.name; $('#lightbox').showModal(); } }
+  else if (a === 'bild') { const b = DB.anhang(v) || (S.entwurf && S.entwurf.extra.find(x => x.id === v)) || S.neuDateien.find(x => x.id === v) || (S.hvExtra || []).find(x => x.id === v); if (b) { $('#lightbox img').src = b.daten; $('#lightbox figcaption').textContent = b.name; $('#lightbox').showModal(); } }
   else if (a === 'bildzu') $('#lightbox').close();
   else if (a === 'neudateiweg') { S.neuDateien = S.neuDateien.filter(x => x.id !== v); $('#dateiliste').innerHTML = neuDateienHtml(); }
   else if (a === 'kopiere') kopiere(v);
@@ -957,6 +984,7 @@ document.addEventListener('focusin', ev => { if (ev.target.matches('[data-kombi]
 document.addEventListener('focusout', ev => { if (ev.target.matches('[data-kombi]')) ev.target.parentElement.querySelector('.kombi-liste').hidden = true; });
 document.addEventListener('mousedown', ev => { if (ev.target.closest('.kombi-liste')) ev.preventDefault(); else if (ev.target.matches('[data-kombi]') && document.activeElement === ev.target) zeigeOrte(ev.target); });
 document.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target.matches('[data-c=anfrei]')) { ev.preventDefault(); anDazu(ev.target.closest('.anfeld'), ev.target.value); ev.target.value = ''; return; }
   if (ev.key === 'Escape' && ev.target.matches('[data-kombi]')) ev.target.parentElement.querySelector('.kombi-liste').hidden = true; if (ev.key === 'Enter' && ev.target.matches('.ticket')) ev.target.click(); });
 
 document.addEventListener('change', async ev => {
@@ -979,6 +1007,12 @@ document.addEventListener('change', async ev => {
   }
   const c = el.dataset.c;
   if (c === 'person') { S.personId = el.value; S.auswahl.clear(); S.entwurf = null; if (!ich().hausmeisterei) S.modus = 'mieter'; merkeUi(); gehe(S.modus === 'hm' ? 'alle' : 'meine'); }
+  else if (c === 'anperson') { if (el.value) { anDazu(el.closest('.anfeld'), el.value); el.value = ''; } }
+  else if (c === 'anfrei') { if (el.value.trim()) { anDazu(el.closest('.anfeld'), el.value); el.value = ''; } }
+  else if (c === 'hvextradatei') {
+    for (const x of await liesDateien(el.files)) { if (!x.daten) { toast(`„${x.name}“ ist für den Prototyp zu groß`); continue; } S.hvExtra.push(x); }
+    el.value = ''; zeigeHvExtra();
+  }
   else if (c === 'hmgewerk') { const m = DB.meldung(el.dataset.id); if (m.gewerk !== el.value) { DB.eintrag(m, alsHm(), 'hm', `Gewerk geändert: ${m.gewerk || '–'} → ${el.value}.`); m.gewerk = el.value; sichern(); zeichne(); toast('Gewerk: ' + el.value); } }
   else if (c === 'hmhvnr') { const m = DB.meldung(el.dataset.id), neu = el.value.trim(); if (m.hvNr !== neu) { m.hvNr = neu; DB.eintrag(m, alsHm(), 'hm', neu ? `Nummer der Hausverwaltung eingetragen: ${neu}.` : 'Nummer der Hausverwaltung entfernt.'); sichern(); zeichne(); toast('Gespeichert'); } }
   else if (c === 'hmpause') { const m = DB.meldung(el.dataset.id); m.hvErinnerungPause = el.checked; DB.eintrag(m, alsHm(), 'system', el.checked ? 'Erinnerung pausiert.' : 'Erinnerung wieder aktiv.'); sichern(); zeichneNav(); toast(el.checked ? 'Erinnerung pausiert' : 'Erinnerung aktiv'); }
@@ -1047,6 +1081,7 @@ document.addEventListener('submit', async ev => {
     if (!f.kontakt.length) return toast('Bitte mindestens einen Kontaktweg auswählen');
   }
   if (art === 'neu') { const neu = DB.neueMeldung(p, f, S.neuDateien); S.neuDateien = []; sichern(); gehe('meldung', neu.id);
+    $('#hinweis-titel').textContent = 'Meldung angekommen';
     $('#hinweis-text').innerHTML = `Deine Meldung <strong>${neu.id}</strong> ist bei den HausmeisterInnen angekommen. Sie kümmern sich darum und geben sie bei Bedarf an die Hausverwaltung weiter.<br><br>Den Stand siehst Du jederzeit unter „Meine Meldungen“.`;
     $('#hinweis').showModal(); return; }
   if (art === 'bearbeiten') {
@@ -1068,7 +1103,12 @@ document.addEventListener('submit', async ev => {
       const tm = DB.raumteam(m.ort), rt = tm && DB.teamPerson(tm.id), ziele = f.empf === 'rt' ? [rt] : f.empf === 'beide' ? [empf, rt] : [empf];
       for (const z of ziele.filter(Boolean)) DB.eintrag(m, alsHm(), 'hm', `Nachricht an ${DB.vorname(z)} gesendet${z === empf ? ` (per ${versandWege(m).join(' und ')})` : ` (Ansprechpartner ${tm.id})`}.`, DB.neuesDokument({ art: 'nachricht', von: alsHm(), an: z.name, betreff: 'Nachricht zu ' + m.id + ': ' + m.titel, text: f.text }));
     }
-    else { DB.eintrag(m, alsHm(), 'hm', `Email an die Hausverwaltung gesendet${S.hvAnh.size ? `, ${mz(S.hvAnh.size, 'Anhang', 'Anhänge')}` : ''}.`, DB.neuesDokument({ art: 'email', von: DB.d.einstellungen.absender, an: f.an, betreff: f.betreff, text: f.text, anhaenge: [...S.hvAnh] })); m.letzteHvAktion = DB.jetzt(); if (m.status === 'neu') m.status = 'gemeldet'; }
+    else {
+      const anh = [...S.hvAnh, ...S.hvExtra.map(x => x.id)], mehr = (f.weitereAn || '').split('|').filter(Boolean);
+      (DB.d.extraAnhaenge = DB.d.extraAnhaenge || []).push(...S.hvExtra);
+      DB.eintrag(m, alsHm(), 'hm', `Email an die Hausverwaltung gesendet${mehr.length ? ', außerdem an ' + DB.reihe(mehr) : ''}${anh.length ? `, ${mz(anh.length, 'Anhang', 'Anhänge')}` : ''}.`, DB.neuesDokument({ art: 'email', von: DB.d.einstellungen.absender, an: alleAn(f), betreff: f.betreff, text: f.text, anhaenge: anh }));
+      m.letzteHvAktion = DB.jetzt(); if (m.status === 'neu') m.status = 'gemeldet';
+    }
     toast('Gesendet (im Prototyp nur gespeichert)');
   } else if (art === 'beschreibung') {
     const neu = f.text.trim(); if (neu === m.beschreibung.trim()) { zeichne(); return; }
@@ -1102,14 +1142,19 @@ document.addEventListener('submit', async ev => {
   } else if (art === 'hvsenden') {
     const e = S.entwurf, mit = Object.keys(e.haken).filter(id => e.haken[id]);
     (DB.d.extraAnhaenge = DB.d.extraAnhaenge || []).push(...e.extra.filter(a => e.haken[a.id]));
-    const dok = DB.neuesDokument({ art: 'email', von: DB.d.einstellungen.absender, an: f.an, betreff: f.betreff, text: f.text, anhaenge: mit });
+    const dok = DB.neuesDokument({ art: 'email', von: DB.d.einstellungen.absender, an: alleAn(f), betreff: f.betreff, text: f.text, anhaenge: mit }), mehr = (f.weitereAn || '').split('|').filter(Boolean);
     for (const id of e.ids) {
       const x = DB.meldung(id);
       if (x.status === 'neu') x.status = 'gemeldet';
       x.letzteHvAktion = DB.jetzt(); x.hvErinnerungTage = Number(f.tage) || x.hvErinnerungTage; x.hvErinnerungPause = false;
-      DB.eintrag(x, alsHm(), 'hm', `${e.gewerk ? `Bündelung für ${e.gewerk}` : e.nachfassen ? 'Nachfrage' : 'Meldung'} per Email an die Hausverwaltung gesendet${mit.length ? `, ${mz(mit.length, 'Anhang', 'Anhänge')}` : ''}.`, dok);
+      DB.eintrag(x, alsHm(), 'hm', `${e.gewerk ? `Bündelung für ${e.gewerk}` : e.nachfassen ? 'Nachfrage' : 'Meldung'} per Email an die Hausverwaltung gesendet${mehr.length ? ', außerdem an ' + DB.reihe(mehr) : ''}${mit.length ? `, ${mz(mit.length, 'Anhang', 'Anhänge')}` : ''}.`, dok);
     }
-    const n = e.ids.length; S.entwurf = null; S.auswahl.clear(); sichern(); S.filter = 'offen'; gehe('alle'); toast(`Email für ${mz(n, 'Meldung', 'Meldungen')} gesendet (im Prototyp nur gespeichert)`); return;
+    const n = e.ids.length, rueck = S.rueck && DB.meldung(S.rueck) ? S.rueck : null, ids = e.ids.slice();
+    S.entwurf = null; S.auswahl.clear(); S.rueck = null; sichern(); S.filter = 'offen';
+    rueck ? gehe('meldung', rueck) : gehe('alle');
+    $('#hinweis-titel').textContent = n > 1 ? 'Gebündelte Email gesendet' : 'Email gesendet';
+    $('#hinweis-text').innerHTML = `Die Email für <strong>${mz(n, 'Meldung', 'Meldungen')}</strong> ist an ${esc(alleAn(f))} gegangen${mit.length ? `, mit ${mz(mit.length, 'Anhang', 'Anhängen')}` : ''}.<br><span class="hint">${ids.slice(0, 8).join(', ')}${ids.length > 8 ? ` und ${ids.length - 8} weitere` : ''}</span><br><br>Sie steht bei jeder dieser Meldungen im Verlauf.${rueck ? ' Du bist wieder bei der Meldung, von der Du gekommen bist.' : ''}<br><span class="hint">Im Prototyp wird nichts verschickt, nur gespeichert.</span>`;
+    $('#hinweis').showModal(); return;
   }
   sichern(); zeichne();
 });
