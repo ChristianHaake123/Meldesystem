@@ -247,46 +247,67 @@ function ansichtMeldung() {
       ${m.anhaenge.length ? `<div class="anhaenge">${m.anhaenge.map(a => anhangHtml(a)).join('')}</div>` : '<p class="hint">Noch keine Dateien.</p>'}
       ${hm || meins ? `<div class="drops nodruck"><label class="drop klein"><input type="file" multiple data-c="anhangneu" data-id="${m.id}" accept="image/*,.pdf,.doc,.docx,.txt"><span>📎 Weitere Datei hochladen</span></label><label class="drop klein kamera"><input type="file" data-c="anhangneu" data-id="${m.id}" accept="image/*" capture="environment"><span>📷 Foto aufnehmen</span></label></div>` : ''}</div>
     <h2>Verlauf</h2>
-    <ul class="timeline">${m.verlauf.map((v, i) => ({ v, i })).sort((a, b) => b.v.zeit - a.v.zeit || b.i - a.i).map(({ v }) => { const dok = v.dok && DB.dokument(v.dok); return `<li class="${v.art}"><div class="when">${zeit(v.zeit)} · ${esc(v.wer)}</div><div class="text">${esc(v.text)}</div>
+    <ul class="timeline">${plusPunkt(m, p, hm, meins, offen)}${m.verlauf.map((v, i) => ({ v, i })).sort((a, b) => b.v.zeit - a.v.zeit || b.i - a.i).map(({ v }) => { const dok = v.dok && DB.dokument(v.dok); return `<li class="${v.art}"><div class="when">${zeit(v.zeit)} · ${esc(v.wer)}</div><div class="text">${esc(v.text)}</div>
       ${dok ? `<button class="btn small" data-a="dok" data-v="${dok.id}">${dok.art === 'email' ? '✉️ Email ansehen' : '💬 Nachricht ansehen'}</button>` : ''}</li>`; }).join('')}</ul>
     </div><div>`;
   if (hm) {
-    h += `<form class="card" data-f="hmstand" data-id="${m.id}"><strong>Bearbeitungsstand</strong>
-        <label>Stand</label><select name="status">${Object.keys(STATUS).map(s => `<option value="${s}" ${m.status === s ? 'selected' : ''}>${STATUS[s]}</option>`).join('')}</select>
-        <label>Dringlichkeit</label><select name="dringlichkeit">${[1, 2, 3].map(n => `<option value="${n}" ${m.dringlichkeit === n ? 'selected' : ''}>${n}. ${DRINGLICHKEIT[n].lang}</option>`).join('')}</select>
-        ${m.prioWechsel ? `<p class="hint">⏳ ${esc(DB.vorname(p))} wird um ${new Date(m.prioWechsel.zeit + DB.PRIO_WARTEZEIT).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })} Uhr automatisch über die Änderung informiert (vorher war: ${DRINGLICHKEIT[m.prioWechsel.alt].kurz}). Bis dahin kannst Du noch korrigieren.</p>` : '<p class="hint">Änderst Du die Dringlichkeit, bekommt ' + esc(DB.vorname(p)) + ' nach 2 Minuten automatisch eine Nachricht und kann sie selbst nicht mehr ändern.</p>'}
-        <label>Ort</label>${ortFeld(m.ort, true)}
-        <label>Gewerk</label><select name="gewerk">${GEWERKE.map(g => `<option ${m.gewerk === g ? 'selected' : ''}>${g}</option>`).join('')}</select>
-        ${gleiche.length ? `<p class="hint">Noch ${mz(gleiche.length, 'weitere offene Meldung', 'weitere offene Meldungen')} für ${esc(m.gewerk)}. <button type="button" class="btn small" data-a="gehe" data-v="gewerke">Bündeln</button></p>` : ''}
-        <label>Nummer der Hausverwaltung</label><input type="text" name="hvNr" value="${esc(m.hvNr)}" placeholder="z. B. HV-12345">
+    const rt = team && DB.teamPerson(team.id), mitRt = rt && rt.id !== p.id;
+    const prioHinweis = m.prioWechsel
+      ? `⏳ ${esc(DB.vorname(p))} wird um ${new Date(m.prioWechsel.zeit + DB.PRIO_WARTEZEIT).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })} Uhr automatisch informiert (vorher: ${DRINGLICHKEIT[m.prioWechsel.alt].kurz}). Bis dahin kannst Du noch korrigieren.`
+      : `Nach einer Änderung bekommt ${esc(DB.vorname(p))} 2 Minuten später automatisch eine Nachricht und kann die Dringlichkeit nicht mehr selbst ändern.`;
+    const massnahmen = (m.massnahmen || []).slice().sort((a, b) => b.zeit - a.zeit), gespraeche = (m.gespraeche || []).slice().sort((a, b) => b.zeit - a.zeit);
+    h += `
+      <div class="card karte d${m.dringlichkeit}-ton"><div class="karten-titel">📌 Bearbeitungsstand</div>
+        <label>Dringlichkeit</label>
+        <div class="wahlreihe">${[1, 2, 3].map(n => `<button type="button" class="wahlknopf d${n} ${m.dringlichkeit === n ? 'on' : ''}" data-a="hmprio" data-v="${n}" data-id="${m.id}" aria-pressed="${m.dringlichkeit === n}">${n}. ${DRINGLICHKEIT[n].kurz}</button>`).join('')}</div>
+        <p class="hint">${prioHinweis}</p>
+        <label>Stand der Bearbeitung</label>
+        <div class="wahlreihe">${Object.keys(STATUS).map(s => `<button type="button" class="wahlknopf st-${s} ${m.status === s ? 'on' : ''}" data-a="hmstatus" data-v="${s}" data-id="${m.id}" aria-pressed="${m.status === s}">${STATUS[s]}</button>`).join('')}</div></div>
+
+      <div class="card karte"><div class="karten-titel">🧑‍🔧 Gewerk</div>
+        <select data-c="hmgewerk" data-id="${m.id}" aria-label="Gewerk">${GEWERKE.map(g => `<option ${m.gewerk === g ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
+
+      <div class="card karte" id="k-massnahmen"><div class="karten-titel">🧰 Maßnahmen</div>
+        ${massnahmen.map(x => `<div class="eintrag ${x.erledigt ? 'fertig' : ''}"><div><strong>${esc(x.wer)}</strong>${x.wann ? ` · ${zeit(x.wann)}` : ''}${x.was ? `<br>${esc(x.was)}` : ''}<br><span class="hint">${x.erledigt ? '✓ erledigt am ' + datum(x.erledigt) : 'eingetragen am ' + datum(x.zeit)}</span></div>${x.erledigt ? '' : `<button type="button" class="btn small" data-a="massnahmefertig" data-v="${x.id}" data-id="${m.id}">✓ Erledigt</button>`}</div>`).join('')}
+        <button type="button" class="btn primary gross" data-a="massnahme" data-v="${m.id}">🧰 Hausmeister machen das</button>
+        <p class="hint">Wer kümmert sich, wann, und wer wird benachrichtigt.</p></div>
+
+      <div class="card karte" id="k-komm"><div class="karten-titel">✉️ Kommunikation</div>
+        <details class="klapp" id="k-melder"><summary class="btn">💬 Nachricht an ${esc(DB.vorname(p))}${mitRt ? ' oder Ansprechpartner ' + team.id : ''}</summary>
+          <form data-f="nachricht" data-id="${m.id}" data-an="mieter">
+          ${mitRt ? `<label style="margin-top:8px">An</label><select name="empf" data-c="empfaenger" data-id="${m.id}"><option value="melder">${esc(p.name)} (hat gemeldet)</option><option value="rt">${esc(rt.name)} (Ansprechpartner ${team.id})</option><option value="beide">beide</option></select>` : ''}
+          <div class="hint" style="margin-top:8px">${esc(versandHinweis(m))}</div>
+          ${kiZeile('mieter', m.id)}<textarea name="text" required>${esc(`Hallo ${DB.vorname(p)},\n\n\n\nLiebe Grüße\n${DB.vorname(ich())} (Hausmeisterei)`)}</textarea>
+          <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary">Senden</button></div></form></details>
+        <details class="klapp" id="k-hv"><summary class="btn">✉️ Nachricht an die Hausverwaltung</summary>
+          <form data-f="nachricht" data-id="${m.id}" data-an="hv">
+          <div class="row" style="margin-top:8px"><button type="button" class="btn small" data-a="hvbuendeln" data-v="${m.id}">＋ Mit weiteren Meldungen bündeln</button>${gleiche.length ? `<button type="button" class="btn small" data-a="gewerkmail" data-v="${esc(m.gewerk)}">🧑‍🔧 Alle ${gleiche.length + 1} für ${esc(m.gewerk)} bündeln</button>` : ''}</div>
+          <label>An</label><input type="email" name="an" required value="${esc(DB.d.einstellungen.hvEmail)}">
+          <label>Betreff</label><input type="text" name="betreff" required value="${esc(`Ergänzung zu ${m.id}${m.hvNr ? ` (Ihre Nummer: ${m.hvNr})` : ''}: ${m.titel}`)}">
+          <label>Text</label>${kiZeile('hv-einzel', m.id)}<textarea name="text" required>${esc(hvEinzelText(m))}</textarea>
+          ${m.anhaenge.length ? `<label class="haken"><input type="checkbox" data-c="hvalle" data-id="${m.id}"> Anhänge von ${esc(DB.vorname(p))} mitsenden (${m.anhaenge.length})</label>` : '<p class="hint">Zu dieser Meldung gibt es keine Anhänge.</p>'}
+          <div class="row" style="margin-top:10px">${m.anhaenge.length ? `<button type="button" class="btn small" data-a="anhwahl" data-v="${m.id}">📎 Einzelne Anhänge mitsenden</button><span class="hint" id="anhinfo"></span>` : ''}
+            <button class="btn primary" style="margin-left:auto">Senden</button></div></form></details>
+        <label>Nummer der Hausverwaltung</label><input type="text" data-c="hmhvnr" data-id="${m.id}" value="${esc(m.hvNr)}" placeholder="z. B. HV-12345">
         <label>Erinnern, wenn die HV sich nicht meldet</label>
-        ${m.letzteHvAktion ? `${tageRegler('tage', m.hvErinnerungTage)}<label style="margin:6px 0 0;font-weight:400"><input type="checkbox" name="pause" ${m.hvErinnerungPause ? 'checked' : ''}> Erinnerung pausieren</label>` : `<p class="hint">Lässt sich einstellen, sobald die Meldung an die Hausverwaltung gegangen ist.</p><input type="hidden" name="tage" value="${m.hvErinnerungTage}">`}
-        <button class="btn primary" style="margin-top:12px">Speichern</button></form>
-      <details class="klapp"><summary class="btn">💬 Nachricht an ${esc(DB.vorname(p))}</summary>
-        <form class="card" data-f="nachricht" data-id="${m.id}" data-an="mieter">
-        <div class="hint">${esc(versandHinweis(m))}</div>
-        ${kiZeile('mieter', m.id)}<textarea name="text" required>${esc(`Hallo ${DB.vorname(p)},\n\n\n\nLiebe Grüße\n${DB.vorname(ich())} (Hausmeisterei)`)}</textarea>
-        <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary">Senden</button></div></form></details>
-      <details class="klapp"><summary class="btn">✉️ Nachricht an die Hausverwaltung</summary>
-        <form class="card" data-f="nachricht" data-id="${m.id}" data-an="hv">
-        <label style="margin-top:0">An</label><input type="email" name="an" required value="${esc(DB.d.einstellungen.hvEmail)}">
-        <label>Betreff</label><input type="text" name="betreff" required value="${esc(`Ergänzung zu ${m.id}${m.hvNr ? ` (Ihre Nummer: ${m.hvNr})` : ''}: ${m.titel}`)}">
-        <label>Text</label>${kiZeile('hv-einzel', m.id)}<textarea name="text" required>${esc(hvEinzelText(m))}</textarea>
-        ${m.anhaenge.length ? `<label class="haken"><input type="checkbox" data-c="hvalle" data-id="${m.id}"> Anhänge von ${esc(DB.vorname(p))} mitsenden (${m.anhaenge.length})</label>` : '<p class="hint">Zu dieser Meldung gibt es keine Anhänge.</p>'}
-        <div class="row" style="margin-top:10px">${m.anhaenge.length ? `<button type="button" class="btn small" data-a="anhwahl" data-v="${m.id}">📎 Einzelne Anhänge mitsenden</button><span class="hint" id="anhinfo"></span>` : ''}
-          <button class="btn primary" style="margin-left:auto">Senden</button></div></form></details>
-      <details class="klapp"><summary class="btn">📞 Gespräch mit der HV eintragen</summary>
-        <form class="card" data-f="hvgespraech" data-id="${m.id}">
-        <label style="margin-top:0">Mit wem? <span class="hint">(optional)</span></label><input type="text" name="partner" placeholder="Name bei der Hausverwaltung">
-        <label>Was wurde besprochen?</label><textarea name="text" required placeholder="z. B. Firma ist beauftragt, Termin nächste Woche"></textarea>
-        <label>Nummer der Hausverwaltung <span class="hint">(falls genannt)</span></label><input type="text" name="hvNr" value="${esc(m.hvNr)}" placeholder="z. B. HV-12345">
-        <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary">Eintragen</button></div></form></details>`;
+        ${m.letzteHvAktion ? `<div data-hmtage="${m.id}">${tageRegler('tage', m.hvErinnerungTage)}</div><label class="haken"><input type="checkbox" data-c="hmpause" data-id="${m.id}" ${m.hvErinnerungPause ? 'checked' : ''}> Erinnerung pausieren</label>` : '<p class="hint">Lässt sich einstellen, sobald die Meldung an die Hausverwaltung gegangen ist.</p>'}</div>
+
+      <div class="card karte" id="k-gespraech"><div class="karten-titel">📞 Gesprächsprotokoll</div>
+        ${gespraeche.map(x => `<div class="eintrag"><div><strong>${esc(x.mit)}</strong> · ${zeit(x.zeit)}${x.tel ? `<br><span class="telnr">${esc(x.tel)}</span> <button type="button" class="btn small" data-a="kopiere" data-v="${esc(x.tel)}">📋 Kopieren</button>` : ''}<div class="text">${esc(x.text)}</div><span class="hint">eingetragen von ${esc(x.wer)}</span></div></div>`).join('')}
+        <details class="klapp" id="k-tel" ${gespraeche.length ? '' : ''}><summary class="btn">＋ Gespräch eintragen</summary>
+          <form data-f="gespraech" data-id="${m.id}">
+          <label style="margin-top:8px">Mit wem?</label><select name="art"><option>Hausverwaltung</option><option>Firma</option><option value="melder">${esc(p.name)} (hat gemeldet)</option>${mitRt ? `<option value="rt">${esc(rt.name)} (Ansprechpartner ${team.id})</option>` : ''}<option>Sonstige</option></select>
+          <label>Name <span class="hint">(optional)</span></label><input type="text" name="partner" placeholder="z. B. Frau Beispiel, Firma Muster">
+          <label>Telefonnummer <span class="hint">(optional, bleibt zum Kopieren stehen)</span></label><input type="tel" name="tel" placeholder="z. B. 01 234 56 78">
+          <label>Zusammenfassung</label><textarea name="text" required placeholder="Was wurde besprochen, was ist vereinbart?"></textarea>
+          <label>Nummer der Hausverwaltung <span class="hint">(falls genannt)</span></label><input type="text" name="hvNr" value="${esc(m.hvNr)}" placeholder="z. B. HV-12345">
+          <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary">Eintragen</button></div></form></details></div>`;
   } else if (meins) {
     if (offen) {
-      h += `<form class="card ask" data-f="erledigt" data-id="${m.id}"><div class="ask-kopf">✅ <strong>Ist das Problem gelöst?</strong></div>
+      h += `<form class="card ask" id="m-erledigt" data-f="erledigt" data-id="${m.id}"><div class="ask-kopf">✅ <strong>Ist das Problem gelöst?</strong></div>
           <textarea name="notiz" placeholder="Anmerkung für die Hausmeisterei (optional)"></textarea>
           <button class="btn primary" style="margin-top:8px">Als abgeschlossen markieren</button></form>
-        <form class="card" data-f="nachricht" data-id="${m.id}" data-an="hm"><strong>Nachricht an die Hausmeisterei</strong>
+        <form class="card" id="m-nachricht" data-f="nachricht" data-id="${m.id}" data-an="hm"><strong>Nachricht an die Hausmeisterei</strong>
           <textarea name="text" required placeholder="Rückfrage oder Ergänzung"></textarea>
           <button class="btn" style="margin-top:8px">Senden</button></form>
         ${eigen ? `<details class="card"><summary><strong>Meldung bearbeiten</strong></summary>
@@ -298,6 +319,40 @@ function ansichtMeldung() {
     }
   }
   return h + '</div></div>';
+}
+
+// Oberster Punkt im Verlauf: großes Plus, das die nächste Aktion anbietet
+function plusPunkt(m, p, hm, meins, offen) {
+  const wahl = hm
+    ? [['k-melder', '💬', 'Nachricht an ' + DB.vorname(p)], ['k-hv', '✉️', 'Nachricht an die Hausverwaltung'], ['k-tel', '📞', 'Gespräch eintragen'], ['massnahme', '🧰', 'Hausmeister machen das'], ['datei', '📎', 'Datei oder Foto hochladen'], offen ? ['fertig', '✅', 'Als abgeschlossen markieren'] : null]
+    : meins && offen ? [['m-nachricht', '💬', 'Nachricht an die Hausmeisterei'], ['datei', '📎', 'Datei oder Foto hochladen'], ['m-erledigt', '✅', 'Das Problem ist gelöst']] : [];
+  const liste = wahl.filter(Boolean); if (!liste.length) return '';
+  return `<li class="plus-li nodruck"><button type="button" class="plus" data-a="plus" aria-expanded="false" aria-label="Nächste Aktion wählen"><span>+</span></button><span class="plus-text">Nächste Aktion</span>
+    <div class="plus-menue" hidden>${liste.map(([ziel, icon, text]) => `<button type="button" data-a="plusgeh" data-v="${ziel}" data-id="${m.id}"><span>${icon}</span>${esc(text)}</button>`).join('')}</div></li>`;
+}
+// Fenster „Hausmeister machen das“: wer, wann, und wer benachrichtigt wird
+function massnahmeText(form) {
+  const m = DB.meldung(form.dataset.id), wer = form.wer.value ? DB.person(form.wer.value).name : form.werText.value.trim() || 'Die Hausmeisterei';
+  const wann = form.wann.value ? ` Geplant ist ${new Date(form.wann.value).toLocaleString('de-AT', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} Uhr.` : '';
+  return `Hallo {Vorname},\n\nzur Meldung ${m.id} („${m.titel}“): ${wer.split(' ')[0] === wer ? wer : wer + ' von der Hausmeisterei'} kümmert sich selbst darum.${wann}${form.was.value.trim() ? ' ' + form.was.value.trim() : ''}\n\nLiebe Grüße\n${DB.vorname(ich())} (Hausmeisterei)`;
+}
+function oeffneMassnahme(id) {
+  const m = DB.meldung(id), p = DB.melder(m), team = DB.raumteam(m.ort), rt = team && DB.teamPerson(team.id), mitRt = rt && rt.id !== p.id, form = $('#massnahme-form');
+  const hms = DB.d.personen.filter(x => x.hausmeisterei).sort((a, b) => (b.id === S.personId) - (a.id === S.personId));
+  form.dataset.id = id;
+  form.innerHTML = `<p class="hint" style="margin-top:0">${m.id}: ${esc(m.titel)}</p>
+    <label style="margin-top:0">Wer macht es?</label><select name="wer">${hms.map(x => `<option value="${x.id}">${x.id === S.personId ? 'Ich (' + esc(x.name) + ')' : esc(x.name)}</option>`).join('')}<option value="">jemand anderes …</option></select>
+    <input type="text" name="werText" placeholder="Name, falls jemand anderes" style="margin-top:6px" hidden>
+    <label>Wann? <span class="hint">(optional)</span></label><input type="datetime-local" name="wann">
+    <label>Was wird gemacht? <span class="hint">(optional)</span></label><input type="text" name="was" maxlength="140" placeholder="z. B. Türschließer nachstellen">
+    <label>Nachricht an</label>
+    <label class="haken"><input type="checkbox" name="anMelder" checked> ${esc(p.name)} (hat gemeldet)</label>
+    ${mitRt ? `<label class="haken"><input type="checkbox" name="anRt" checked> ${esc(rt.name)} (Ansprechpartner ${team.id})</label>` : ''}
+    <textarea name="text" style="min-height:170px;margin-top:8px"></textarea>
+    <p class="hint">„{Vorname}“ wird je Person eingesetzt. Ohne Haken wird niemand benachrichtigt.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-a="massnahmezu">Abbrechen</button><button class="btn primary">Eintragen</button></div>`;
+  form.text.value = massnahmeText(form);
+  $('#massnahme').showModal();
 }
 
 // ---------- Einzelnes Dokument (Email oder Nachricht) ----------
@@ -595,6 +650,23 @@ document.addEventListener('click', ev => {
   else if (a === 'gehe') { S.entwurf = null; S.neuDateien = []; gehe(v); }
   else if (a === 'oeffne') { const m = DB.meldung(v); if (m && S.modus === 'hm' && m.gesehenHm === false) { m.gesehenHm = true; sichern(); } gehe('meldung', v); }
   else if (a === 'standwahl') zeigeStandMenue(el, v);
+  else if (a === 'hmprio') { const m = DB.meldung(el.dataset.id), alt = m.dringlichkeit, neu = Number(v); if (alt !== neu) { DB.setzePrio(m, neu, alsHm()); DB.eintrag(m, alsHm(), 'hm', `Dringlichkeit geändert: ${DRINGLICHKEIT[alt].kurz} → ${DRINGLICHKEIT[neu].kurz}.`); sichern(); zeichne(); toast('Dringlichkeit: ' + DRINGLICHKEIT[neu].kurz); } }
+  else if (a === 'hmstatus') { const m = DB.meldung(el.dataset.id); if (setzeStand(m, v)) { sichern(); zeichne(); toast('Stand: ' + STATUS[v]); } }
+  else if (a === 'massnahme') oeffneMassnahme(v);
+  else if (a === 'massnahmezu') $('#massnahme').close();
+  else if (a === 'massnahmefertig') { const m = DB.meldung(el.dataset.id), x = (m.massnahmen || []).find(y => y.id === v); if (x) { x.erledigt = DB.jetzt(); DB.eintrag(m, alsHm(), 'hm', `🧰 Maßnahme erledigt: ${x.wer}${x.was ? ' · ' + x.was : ''}.`); sichern(); zeichne(); toast('Maßnahme erledigt'); } }
+  else if (a === 'hvbuendeln') { S.auswahl = new Set([v]); S.filter = 'offen'; S.suche = ''; gehe('alle'); toast('Weitere Meldungen anhaken, dann „Gemeinsam an die HV melden“'); }
+  else if (a === 'plus') { const mn = el.parentElement.querySelector('.plus-menue'); mn.hidden = !mn.hidden; el.setAttribute('aria-expanded', !mn.hidden); el.classList.toggle('on', !mn.hidden); }
+  else if (a === 'plusgeh') {
+    const li = el.closest('.plus-li'); li.querySelector('.plus-menue').hidden = true; li.querySelector('.plus').classList.remove('on');
+    if (v === 'massnahme') return oeffneMassnahme(el.dataset.id);
+    if (v === 'datei') return $('[data-c=anhangneu]').click();
+    if (v === 'fertig') { const m = DB.meldung(el.dataset.id); if (setzeStand(m, 'erledigt')) { sichern(); zeichne(); toast('Als abgeschlossen markiert'); } return; }
+    const ziel = $('#' + v); if (!ziel) return;
+    if (ziel.tagName === 'DETAILS') ziel.open = true;
+    ziel.scrollIntoView({ block: 'center', behavior: 'smooth' }); ziel.classList.add('blink'); setTimeout(() => ziel.classList.remove('blink'), 1400);
+    const feld = ziel.querySelector('textarea, input[type=text]'); if (feld) setTimeout(() => feld.focus({ preventScroll: true }), 350);
+  }
   else if (a === 'standsetze') { $('#standmenue').remove(); const m = DB.meldung(v); if (setzeStand(m, el.dataset.s)) { sichern(); zeichne(); toast(`${m.id}: ${STATUS[m.status]}`); } }
   else if (a === 'sortiere') { S.sort = v; merkeUi(); zeichneMappe(); }
   else if (a === 'wahlweg') { S.auswahl.clear(); markiereAuswahl(); zeichneNav(); }
@@ -685,6 +757,10 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('input', ev => {
   const z = ev.target;
+  if (z.form && z.form.id === 'massnahme-form') {
+    const fm = z.form; if (z.name === 'text') { fm.text.dataset.hand = '1'; return; }
+    fm.werText.hidden = !!fm.wer.value; if (!fm.text.dataset.hand) fm.text.value = massnahmeText(fm); return;
+  }
   if (z.matches('[data-kombi]')) return zeigeOrte(z);
   if (z.matches('[data-regler]')) { z.nextElementSibling.textContent = 'nach ' + tageText(Number(z.value)); return; }
   if (z.name === 'tuer' && z.closest('[data-f=neu]')) { z.dataset.hand = z.value ? '1' : ''; return; }
@@ -701,6 +777,9 @@ document.addEventListener('keydown', ev => {
 
 document.addEventListener('change', async ev => {
   const el = ev.target.closest('[data-c]');
+  if (ev.target.form && ev.target.form.id === 'massnahme-form') { const fm = ev.target.form; fm.werText.hidden = !!fm.wer.value; if (!fm.text.dataset.hand) fm.text.value = massnahmeText(fm); return; }
+  const hmTage = ev.target.closest('[data-hmtage]');
+  if (hmTage && ev.target.type === 'range') { const m = DB.meldung(hmTage.dataset.hmtage); m.hvErinnerungTage = Number(ev.target.value); sichern(); zeichneNav(); toast('Erinnerung: nach ' + tageText(m.hvErinnerungTage)); return; }
   if (!el) {
     if (ev.target.name === 'dateien' && $('#dateiliste')) {
       for (const a of await liesDateien(ev.target.files)) { if (!a.daten) { toast(`„${a.name}“ ist für den Prototyp zu groß`); continue; } S.neuDateien.push(a); }
@@ -710,6 +789,14 @@ document.addEventListener('change', async ev => {
   }
   const c = el.dataset.c;
   if (c === 'person') { S.personId = el.value; S.auswahl.clear(); S.entwurf = null; if (!ich().hausmeisterei) S.modus = 'mieter'; merkeUi(); gehe(S.modus === 'hm' ? 'alle' : 'meine'); }
+  else if (c === 'hmgewerk') { const m = DB.meldung(el.dataset.id); if (m.gewerk !== el.value) { DB.eintrag(m, alsHm(), 'hm', `Gewerk geändert: ${m.gewerk || '–'} → ${el.value}.`); m.gewerk = el.value; sichern(); zeichne(); toast('Gewerk: ' + el.value); } }
+  else if (c === 'hmhvnr') { const m = DB.meldung(el.dataset.id), neu = el.value.trim(); if (m.hvNr !== neu) { m.hvNr = neu; DB.eintrag(m, alsHm(), 'hm', neu ? `Nummer der Hausverwaltung eingetragen: ${neu}.` : 'Nummer der Hausverwaltung entfernt.'); sichern(); zeichne(); toast('Gespeichert'); } }
+  else if (c === 'hmpause') { const m = DB.meldung(el.dataset.id); m.hvErinnerungPause = el.checked; DB.eintrag(m, alsHm(), 'system', el.checked ? 'Erinnerung pausiert.' : 'Erinnerung wieder aktiv.'); sichern(); zeichneNav(); toast(el.checked ? 'Erinnerung pausiert' : 'Erinnerung aktiv'); }
+  else if (c === 'empfaenger') {
+    const m = DB.meldung(el.dataset.id), tm = DB.raumteam(m.ort), rt = tm && DB.teamPerson(tm.id), ta = el.form.text;
+    const name = el.value === 'rt' ? DB.vorname(rt) : el.value === 'beide' ? DB.vorname(DB.melder(m)) + ' und ' + DB.vorname(rt) : DB.vorname(DB.melder(m));
+    ta.value = ta.value.replace(/^Hallo [^,\n]*,/, 'Hallo ' + name + ',');
+  }
   else if (c === 'sort') { S.sort = el.value; merkeUi(); zeichne(); }
   else if (c === 'team') {
     const s = DB.teamStand(el.dataset.id), feld = el.dataset.feld;
@@ -778,22 +865,29 @@ document.addEventListener('submit', async ev => {
   } else if (art === 'nachricht') {
     const an = form.dataset.an, empf = DB.melder(m);
     if (an === 'hm') DB.eintrag(m, p.name, 'mieter', 'Nachricht an die Hausmeisterei gesendet.', DB.neuesDokument({ art: 'nachricht', von: p.name, an: 'Hausmeisterei', betreff: 'Nachricht zu ' + m.id, text: f.text }));
-    else if (an === 'mieter') DB.eintrag(m, alsHm(), 'hm', `Nachricht an ${DB.vorname(empf)} gesendet (per ${versandWege(m).join(' und ')}).`, DB.neuesDokument({ art: 'nachricht', von: alsHm(), an: empf.name, betreff: 'Nachricht zu ' + m.id + ': ' + m.titel, text: f.text }));
+    else if (an === 'mieter') {
+      const tm = DB.raumteam(m.ort), rt = tm && DB.teamPerson(tm.id), ziele = f.empf === 'rt' ? [rt] : f.empf === 'beide' ? [empf, rt] : [empf];
+      for (const z of ziele.filter(Boolean)) DB.eintrag(m, alsHm(), 'hm', `Nachricht an ${DB.vorname(z)} gesendet${z === empf ? ` (per ${versandWege(m).join(' und ')})` : ` (Ansprechpartner ${tm.id})`}.`, DB.neuesDokument({ art: 'nachricht', von: alsHm(), an: z.name, betreff: 'Nachricht zu ' + m.id + ': ' + m.titel, text: f.text }));
+    }
     else { DB.eintrag(m, alsHm(), 'hm', `Email an die Hausverwaltung gesendet${S.hvAnh.size ? `, ${mz(S.hvAnh.size, 'Anhang', 'Anhänge')}` : ''}.`, DB.neuesDokument({ art: 'email', von: DB.d.einstellungen.absender, an: f.an, betreff: f.betreff, text: f.text, anhaenge: [...S.hvAnh] })); m.letzteHvAktion = DB.jetzt(); if (m.status === 'neu') m.status = 'gemeldet'; }
     toast('Gesendet (im Prototyp nur gespeichert)');
-  } else if (art === 'hvgespraech') {
-    if (m.status === 'neu') m.status = 'gemeldet';
-    if (f.hvNr.trim()) m.hvNr = f.hvNr.trim();
-    m.letzteHvAktion = DB.jetzt();
-    DB.eintrag(m, alsHm(), 'hv', `📞 Gespräch mit der Hausverwaltung${f.partner.trim() ? ' (' + f.partner.trim() + ')' : ''}:\n${f.text}`); toast('Gespräch eingetragen');
-  } else if (art === 'hmstand') {
-    const alt = m.status, altOrt = m.ort, altPrio = m.dringlichkeit, altGewerk = m.gewerk;
-    Object.assign(m, { ort: f.ort, status: f.status, hvNr: f.hvNr.trim(), hvErinnerungTage: Number(f.tage), hvErinnerungPause: !!f.pause, gewerk: f.gewerk });
-    DB.setzePrio(m, Number(f.dringlichkeit), alsHm());
-    if (f.status === 'erledigt') m.naechsteAbfrage = null;
-    else if (!m.naechsteAbfrage) m.naechsteAbfrage = DB.jetzt() + m.abfrageTage * TAG;
-    if (f.status === 'gemeldet' && !m.letzteHvAktion) m.letzteHvAktion = DB.jetzt();
-    DB.eintrag(m, alsHm(), 'hm', [alt !== f.status && `Stand geändert: ${STATUS[alt]} → ${STATUS[f.status]}.`, altOrt !== f.ort && `Ort geändert: ${altOrt} → ${f.ort}.`, altPrio !== m.dringlichkeit && `Dringlichkeit geändert: ${DRINGLICHKEIT[altPrio].kurz} → ${DRINGLICHKEIT[m.dringlichkeit].kurz}.`, altGewerk !== m.gewerk && `Gewerk geändert: ${altGewerk || '–'} → ${m.gewerk}.`].filter(Boolean).join('\n') || 'Bearbeitungsstand gespeichert.'); toast('Gespeichert');
+  } else if (art === 'gespraech') {
+    const tm = DB.raumteam(m.ort), rt = tm && DB.teamPerson(tm.id), hv = f.art === 'Hausverwaltung', name = f.partner.trim(), tel = f.tel.trim();
+    const mit = f.art === 'melder' ? DB.melder(m).name : f.art === 'rt' ? `${rt.name} (Ansprechpartner ${tm.id})` : [f.art === 'Sonstige' && name ? '' : f.art, name].filter(Boolean).join(': ');
+    (m.gespraeche = m.gespraeche || []).push({ zeit: DB.jetzt(), wer: ich().name, mit, tel, text: f.text });
+    if (hv) { if (m.status === 'neu') m.status = 'gemeldet'; m.letzteHvAktion = DB.jetzt(); }
+    if (f.hvNr.trim() && (hv || f.hvNr.trim() !== m.hvNr)) m.hvNr = f.hvNr.trim();
+    const klammer = [hv ? name : '', tel ? 'Tel. ' + tel : ''].filter(Boolean).join(', ');
+    DB.eintrag(m, alsHm(), hv ? 'hv' : 'hm', `📞 Gespräch mit ${hv ? 'der Hausverwaltung' : mit}${klammer ? ' (' + klammer + ')' : ''}:\n${f.text}`); toast('Gespräch eingetragen');
+  } else if (art === 'massnahme') {
+    const wer = f.wer ? DB.person(f.wer).name : (f.werText || '').trim();
+    if (!wer) return toast('Bitte eintragen, wer es macht');
+    const wann = f.wann ? new Date(f.wann).getTime() : null, was = (f.was || '').trim();
+    const tm = DB.raumteam(m.ort), rt = tm && DB.teamPerson(tm.id), ziele = [f.anMelder && DB.melder(m), f.anRt && rt].filter(Boolean);
+    (m.massnahmen = m.massnahmen || []).push({ id: 'ma' + DB.jetzt(), zeit: DB.jetzt(), wer, wann, was, erledigt: null });
+    const doks = ziele.map(z => DB.neuesDokument({ art: 'nachricht', von: alsHm(), an: z.name, betreff: 'Nachricht zu ' + m.id + ': ' + m.titel, text: f.text.split('{Vorname}').join(DB.vorname(z)) }));
+    DB.eintrag(m, alsHm(), 'hm', `🧰 Hausmeister machen das: ${wer}${wann ? ', geplant am ' + zeit(wann) : ''}.${was ? '\n' + was : ''}${ziele.length ? '\nBenachrichtigt: ' + DB.reihe(ziele.map(z => z.name)) + '.' : ''}`, doks[0]);
+    $('#massnahme').close(); toast('Maßnahme eingetragen');
   } else if (art === 'hvsenden') {
     const e = S.entwurf, mit = Object.keys(e.haken).filter(id => e.haken[id]);
     (DB.d.extraAnhaenge = DB.d.extraAnhaenge || []).push(...e.extra.filter(a => e.haken[a.id]));

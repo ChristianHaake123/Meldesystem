@@ -110,6 +110,17 @@ Alle Interaktionen werden mit Datum und Uhrzeit im Verlauf der Meldung gespeiche
 - Die Seite „Raumteams“ heißt in der Navigation „Ansprechpartner RT“.
 - **Erinnerungen:** jede Karte hat immer drei Zeilen (Meldung · Wartezeit · Knöpfe), sortiert nach Wartezeit ohne Rückmeldung der HV, längste zuerst. Farbton nach Wartezeit: Rot (am längsten) über Orange nach Grün (am kürzesten).
 
+## Meldung in der Hausmeisterei-Ansicht: Kacheln (02.12.2026)
+
+Die rechte Spalte besteht aus einzelnen Kacheln; alles speichert sofort, einen Speichern-Knopf gibt es nicht mehr. Das Ort-Feld ist dort entfallen.
+
+- **Bearbeitungsstand:** oben die Dringlichkeit als drei farbige Knöpfe (die Kachel ist in der Farbe der Dringlichkeit getönt), darunter der Stand der Bearbeitung als drei Knöpfe.
+- **Gewerk:** nur die Kategorie.
+- **Maßnahmen:** großer Knopf „Hausmeister machen das“. Im Fenster: wer (zuerst „Ich“, dann die anderen Hausmeister, oder jemand anderes), optional wann (Datum und Uhrzeit), optional was, und Nachricht an die meldende Person und, auf Allgemeinflächen, an den Ansprechpartner RT. Eingetragene Maßnahmen stehen in der Kachel und lassen sich als erledigt abhaken. Offen: ob eine Maßnahme den Stand der Meldung ändern soll (derzeit nicht).
+- **Kommunikation:** Nachricht an MelderIn oder Ansprechpartner RT (oder beide), Nachricht an die HV mit „Mit weiteren Meldungen bündeln“ und „Alle für dieses Gewerk bündeln“, dazu Nummer der HV und Erinnerungs-Regler.
+- **Gesprächsprotokoll:** Gespräche mit HV, Firma, MelderIn, Ansprechpartner RT oder Sonstigen; Name, Telefonnummer (bleibt mit Kopier-Knopf stehen) und Zusammenfassung. Ein Gespräch mit der HV setzt wie bisher den Stand auf „Gemeldet und in Bearbeitung“.
+- **Verlauf:** oberster Punkt ist ein großes Plus, das die nächste Aktion anbietet (Nachricht, Gespräch, Maßnahme, Datei, abschließen) und direkt dorthin springt. Für MieterInnen gibt es das Plus mit eigenen Aktionen.
+
 ## Offen
 
 - Türnummern-Liste liegt in Nextcloud unter „09 Members Only“, Personen unter Kontakte.
