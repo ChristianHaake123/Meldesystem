@@ -124,9 +124,9 @@ function zeichneNav() {
     h += nav('posteingang', '📬', 'Posteingang HV', DB.d.hvPost.filter(m => !m.verarbeitet).length, true);
     h += nav('erinnerungen', '⏰', 'Erinnerungen', DB.faelligeHvErinnerungen().length, true);
     h += nav('gewerke', '🧑‍🔧', 'Gewerke bündeln');
-    h += nav('raumteams', '🏘️', 'Raumteams');
+    h += nav('raumteams', '🏘️', 'Ansprechpartner RT');
   }
-  h += `</div>${aktionsbox()}<div class="nav-spacer"></div>
+  h += `</div><div class="nav-spacer"></div>
     <details class="demo-klapp" ${HANDY.matches ? '' : 'open'}><summary>⚙️ Demo</summary>
     <div class="demo"><strong>Nur im Prototyp</strong>
       <span>Angemeldet als:</span>
@@ -139,6 +139,7 @@ function zeichneNav() {
     </div></details>`;
   $('#nav').innerHTML = h;
   document.body.dataset.ansicht = S.ansicht;
+  const ak = $('#aktion'), box = aktionsbox(); if (ak) { if (ak.innerHTML !== box) ak.innerHTML = box; ak.hidden = !box; }
   const an = $('#nav .nav-item.on'); if (an && HANDY.matches) an.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
@@ -462,7 +463,7 @@ const teamFelder = (team, s) => `<div class="teamfelder">
 
 // ---------- Raumteams (Hausmeisterei) ----------
 function ansichtRaumteams() {
-  return `<h1>Raumteams</h1><p class="sub">Jedes Raumteam betreut bestimmte Allgemeinflächen und benennt eine Ansprechperson. Sie wird per Email informiert, wenn dort ein Schaden gemeldet wird, und steht mit Telefonnummer in jeder Email an die Hausverwaltung. Ist niemand benannt, steht dort die Hausmeisterei.</p>
+  return `<h1>Ansprechpartner der Raumteams</h1><p class="sub">Jedes Raumteam betreut bestimmte Allgemeinflächen und benennt eine Ansprechperson. Sie wird per Email informiert, wenn dort ein Schaden gemeldet wird, und steht mit Telefonnummer in jeder Email an die Hausverwaltung. Ist niemand benannt, steht dort die Hausmeisterei.</p>
     ${RAUMTEAMS.map(team => { const s = DB.teamStand(team.id), offen = DB.d.meldungen.filter(m => DB.raumteam(m.ort) === team && m.status !== 'erledigt').length, aktiv = DB.teamPerson(team.id);
       return `<div class="card ${aktiv ? '' : 'warn'}"><div class="row spread"><strong>${esc(team.name)}</strong><span class="pill ${offen ? 'd2' : 's-erledigt'}">${mz(offen, 'offene Meldung', 'offene Meldungen')}</span></div>
         <p class="hint">Orte: ${esc(team.orte.filter(o => !/^Gang Stock [2-9]/.test(o)).join(', ').replace('Gang Stock 1', 'Gänge Stock 1 bis 9'))}${aktiv ? '' : ' · ⚠️ Noch keine Ansprechperson benannt'}</p>${teamFelder(team, s)}</div>`; }).join('')}`;
@@ -548,17 +549,20 @@ function ansichtPosteingang() {
 }
 
 function ansichtErinnerungen() {
-  const f = DB.faelligeHvErinnerungen();
-  let h = `<h1>Erinnerungen</h1><p class="sub">Meldungen, bei denen die Hausverwaltung sich länger nicht gemeldet hat.</p>`;
+  // längste Wartezeit zuerst; Farbton von Rot (wartet am längsten) über Orange nach Grün (wartet am kürzesten)
+  const f = DB.faelligeHvErinnerungen().map(m => ({ m, tage: Math.floor((DB.jetzt() - m.letzteHvAktion) / TAG) })).sort((a, b) => b.tage - a.tage || a.m.dringlichkeit - b.m.dringlichkeit);
+  let h = `<h1>Erinnerungen</h1><p class="sub">Meldungen, bei denen die Hausverwaltung sich länger nicht gemeldet hat. Die am längsten wartenden stehen oben.</p>`;
   if (!f.length) return h + `<div class="empty"><div class="empty-icon">🌱</div>Im Moment ist nichts fällig.</div>`;
-  for (const m of f) {
-    const tage = Math.floor((DB.jetzt() - m.letzteHvAktion) / TAG);
-    h += `<div class="card warn"><div class="row spread"><div><span class="pill nr-pill">${m.id}</span> <strong>${esc(m.titel)}</strong> ${pillD(m.dringlichkeit)}<br>
-      <span class="hint">⏰ Seit ${tage} Tagen keine Rückmeldung der Hausverwaltung</span></div>
-      <div class="row"><button class="btn primary small" data-a="nachfassen" data-v="${m.id}">Nachfragen</button>
-      <span class="spaeter">${tageRegler('tage', 7)}<button class="btn small" data-a="spaeter" data-v="${m.id}">Dann wieder erinnern</button></span>
-      <button class="btn small" data-a="pause" data-v="${m.id}">Pausieren</button>
-      <button class="btn small" data-a="oeffne" data-v="${m.id}">Öffnen</button></div></div></div>`;
+  const max = f[0].tage, min = f[f.length - 1].tage;
+  const ton = tage => Math.round(125 * (1 - (f.length > 2 && max > min ? (tage - min) / (max - min) : Math.max(0, Math.min(1, (tage - 7) / 14)))));
+  for (const { m, tage } of f) {
+    h += `<div class="card erinnerung" style="--ton:${ton(tage)}">
+      <div class="er-zeile er-kopf"><span class="pill nr-pill">${m.id}</span><strong title="${esc(m.titel)}">${esc(m.titel)}</strong>${pillD(m.dringlichkeit)}</div>
+      <div class="er-zeile er-dauer"><span class="er-tage">⏰ ${tage} Tage</span> keine Rückmeldung der Hausverwaltung · zuletzt am ${datum(m.letzteHvAktion)} · ${esc(m.ort)}</div>
+      <div class="er-zeile er-knoepfe"><button class="btn primary small" data-a="nachfassen" data-v="${m.id}">Nachfragen</button>
+        <span class="spaeter">${tageRegler('tage', 7)}<button class="btn small" data-a="spaeter" data-v="${m.id}">Dann wieder erinnern</button></span>
+        <button class="btn small" data-a="pause" data-v="${m.id}">Pausieren</button>
+        <button class="btn small" data-a="oeffne" data-v="${m.id}">Öffnen</button></div></div>`;
   }
   if (f.length > 1) h += `<button class="btn" data-a="nachfassenalle">Für alle ${f.length} gemeinsam nachfragen</button>`;
   return h;

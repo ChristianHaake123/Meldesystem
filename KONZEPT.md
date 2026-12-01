@@ -106,6 +106,9 @@ Alle Interaktionen werden mit Datum und Uhrzeit im Verlauf der Meldung gespeiche
 - **Stand direkt in der Liste:** Klick auf den Stand öffnet ein kleines Menü mit den drei Ständen.
 - **NEU-Marke:** Meldungen, die die Hausmeisterei noch nicht geöffnet hat, tragen eine pinke Marke „NEU“; Gruppen zeigen die Anzahl.
 - Suchfeld: Platzhalter wird nicht mehr abgeschnitten.
+- Die Aktionsbox steht als eigene Spalte zwischen Navigation und Meldungen (am Handy unten).
+- Die Seite „Raumteams“ heißt in der Navigation „Ansprechpartner RT“.
+- **Erinnerungen:** jede Karte hat immer drei Zeilen (Meldung · Wartezeit · Knöpfe), sortiert nach Wartezeit ohne Rückmeldung der HV, längste zuerst. Farbton nach Wartezeit: Rot (am längsten) über Orange nach Grün (am kürzesten).
 
 ## Offen
 
