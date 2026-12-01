@@ -3,7 +3,7 @@
 Internes Meldesystem für Schäden und Störungen im Haus. Ziel ist eine Nextcloud-App für
 `wir.treibhausdonaufeld.at`. Derzeit gibt es einen **Prototyp zum Ausprobieren**, noch ohne Anbindung.
 
-- **Ausprobieren:** https://treibhausdonaufeld.github.io/Meldesystem/
+- **Ausprobieren:** https://christianhaake123.github.io/Meldesystem/
 - **Konzept und Stand:** [KONZEPT.md](KONZEPT.md)
 
 ## Was der Prototyp ist
