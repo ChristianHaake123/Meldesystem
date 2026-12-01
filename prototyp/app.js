@@ -728,10 +728,10 @@ function ansichtHvMelden() {
       </form>`;
   }
   const neu = DB.d.meldungen.filter(m => m.status === 'neu').sort((a, b) => a.dringlichkeit - b.dringlichkeit);
-  return `<h1>An die Hausverwaltung melden</h1><p class="sub">Meldungen anhaken. Die App schreibt daraus eine gemeinsame Email, klar getrennt und mit Ticketnummern.</p>
-    ${liste(neu, true, { wahl: true, neu: true })}
-    ${neu.length ? `<div class="row" style="margin-top:16px"><button class="btn" data-a="allewaehlen">Alle auswählen</button>
-      <button class="btn primary" data-a="entwurf" ${S.auswahl.size ? '' : 'disabled'}>✉️ Email-Entwurf für ${mz(S.auswahl.size, 'Meldung', 'Meldungen')} erstellen</button></div>` : ''}`;
+  return `<h1>An die Hausverwaltung melden</h1><p class="sub hv-einleitung">Meldungen anhaken. Die App schreibt daraus eine gemeinsame Email, klar getrennt und mit Ticketnummern.</p>
+    ${neu.length ? `<div class="row hv-wahlknoepfe"><button class="btn" data-a="allewaehlen">Alle auswählen</button>
+      <button class="btn primary" data-a="entwurf" ${S.auswahl.size ? '' : 'disabled'}>✉️ Email-Entwurf für ${mz(S.auswahl.size, 'Meldung', 'Meldungen')} erstellen</button></div>` : ''}
+    ${liste(neu, true, { wahl: true, neu: true })}`;
 }
 
 // Liest aus einer HV-Email Ticketnummern, HV-Nummern und den Text dazu heraus
