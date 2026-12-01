@@ -60,6 +60,38 @@ const KI = {
     return `Sehr geehrte Damen und Herren,\n\nzu unserer Meldung ${nr} „${m.titel}“ (${this.ort(m)}) ${v === 1 ? 'möchten wir uns noch einmal melden' : 'melden wir uns erneut'}.${bezug}\n\n${stand}\n\nAnsprechperson für Termine: ${this.kontakt(m)}\n\n${bitte}\n\n${this.gruss(a, v)}`;
   },
 
+  // Zusammenfassung des Verlaufs mit aktuellem Stand. v = 0 kurz, 1 ausführlich. Im Prototyp aus den Daten gebaut.
+  zusammenfassung(m, v) {
+    const p = DB.melder(m), jetzt = DB.jetzt(), kurzTag = t => new Date(t).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit' });
+    const lauf = m.verlauf.slice().sort((a, b) => a.zeit - b.zeit), offen = m.status !== 'erledigt';
+    const eine = s => String(s).split('\n').map(z => z.trim()).filter(Boolean);
+    const zeile = e => { const z = eine(e.text); return `– ${kurzTag(e.zeit)}: ${v ? z.join(' ') : z[0]}${e.art === 'hv' && !/Hausverwaltung/.test(z[0]) ? ' (Hausverwaltung)' : ''}`; };
+    const wichtig = v ? lauf : lauf.filter(e => e.art !== 'system').slice(-4);
+    const hv = lauf.filter(e => e.art === 'hv').pop(), massnahmen = (m.massnahmen || []).filter(x => !x.erledigt);
+    const tageHv = m.letzteHvAktion ? Math.floor((jetzt - m.letzteHvAktion) / TAG) : null;
+    let naechst;
+    if (!offen) naechst = 'Die Meldung ist abgeschlossen, es ist nichts mehr zu tun.';
+    else if (massnahmen.length) naechst = `Die Hausmeisterei erledigt es selbst: ${massnahmen.map(x => x.wer + (x.was ? ' (' + x.was + ')' : '') + (x.bis ? ', bis ' + new Date(x.bis).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '')).join('; ')}.`;
+    else if (m.status === 'neu') naechst = 'Die Meldung ist noch nicht an die Hausverwaltung gegangen. Nächster Schritt: melden oder selbst erledigen.';
+    else if (hv) naechst = `Letzte Auskunft der Hausverwaltung vom ${kurzTag(hv.zeit)}: ${this.satz(eine(hv.text).filter(z => !/^Vorgangsnummer/.test(z)).join(' ').replace(/^📞 Gespräch mit der Hausverwaltung[^:]*:\s*/, ''))}${tageHv > 7 ? ` Seither ${tageHv} Tage ohne weitere Nachricht, Nachfragen ist sinnvoll.` : ''}`;
+    else naechst = `An die Hausverwaltung gemeldet, bisher keine Antwort${tageHv ? ` (seit ${tageHv} Tagen)` : ''}. Nächster Schritt: nachfragen.`;
+    return [
+      `Zusammenfassung ${m.id}: ${m.titel}`,
+      `Stand am ${this.tag(jetzt)}: ${STATUS[m.status]}${offen ? ' · Dringlichkeit: ' + DRINGLICHKEIT[m.dringlichkeit].lang : ''}`,
+      '',
+      `Ort: ${this.ort(m)}`,
+      `Gemeldet von ${p.name} am ${this.tag(m.erstellt)}${m.hvNr ? ' · Nummer der Hausverwaltung: ' + m.hvNr : ''}`,
+      `Ansprechperson: ${DB.ansprechText(m)}`,
+      '',
+      v ? 'Worum es geht:' : null, v ? this.satz(m.beschreibung) : null, v ? '' : null,
+      v ? 'Verlauf:' : `Das Wichtigste (${wichtig.length} von ${lauf.length} Einträgen):`,
+      ...wichtig.map(zeile),
+      '',
+      'Aktueller Stand und nächster Schritt:',
+      naechst,
+    ].filter(x => x !== null).join('\n');
+  },
+
   // Nachricht „Hausmeister machen das“ an meldende Person und Ansprechpartner; {Vorname} wird beim Senden eingesetzt
   toeneMassnahme: ['sachlich und kurz', 'freundlich und ausführlich', 'mit Bitte um Rückmeldung'],
   massnahme(a, v) {

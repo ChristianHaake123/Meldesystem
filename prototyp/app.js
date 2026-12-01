@@ -246,7 +246,7 @@ function ansichtMeldung() {
     <div class="card"><strong>Fotos und Dateien</strong>
       ${m.anhaenge.length ? `<div class="anhaenge">${m.anhaenge.map(a => anhangHtml(a)).join('')}</div>` : '<p class="hint">Noch keine Dateien.</p>'}
       ${hm || meins ? `<div class="drops nodruck"><label class="drop klein"><input type="file" multiple data-c="anhangneu" data-id="${m.id}" accept="image/*,.pdf,.doc,.docx,.txt"><span>📎 Weitere Datei hochladen</span></label><label class="drop klein kamera"><input type="file" data-c="anhangneu" data-id="${m.id}" accept="image/*" capture="environment"><span>📷 Foto aufnehmen</span></label></div>` : ''}</div>
-    <h2>Verlauf</h2>
+    <div class="row spread verlauf-kopf"><h2>Verlauf</h2>${hm || meins ? `<button type="button" class="btn small nodruck" data-a="zusammen" data-v="${m.id}">✨ Zusammenfassung</button>` : ''}</div>
     <ul class="timeline">${plusPunkt(m, p, hm, meins, offen)}${m.verlauf.map((v, i) => ({ v, i })).sort((a, b) => b.v.zeit - a.v.zeit || b.i - a.i).map(({ v }) => { const dok = v.dok && DB.dokument(v.dok); return `<li class="${v.art}"><div class="when"><span class="zeitmarke"><b>${new Date(v.zeit).toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</b> ${new Date(v.zeit).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })} Uhr</span><span class="wer">${esc(v.wer)}</span></div><div class="text">${esc(v.text)}</div>
       ${dok ? `<button class="btn small" data-a="dok" data-v="${dok.id}">${dok.art === 'email' ? '✉️ Email ansehen' : '💬 Nachricht ansehen'}</button>` : ''}</li>`; }).join('')}</ul>
     </div><div>`;
@@ -325,7 +325,7 @@ function ansichtMeldung() {
 // Oberster Punkt im Verlauf: großes Plus, das die nächste Aktion anbietet
 function plusPunkt(m, p, hm, meins, offen) {
   const wahl = hm
-    ? [['k-melder', '💬', 'Nachricht an ' + DB.vorname(p)], ['k-hv', '✉️', 'Nachricht an die Hausverwaltung'], ['k-tel', '📞', 'Gespräch eintragen'], ['massnahme', '🧰', 'Hausmeister machen das'], ['datei', '📎', 'Datei oder Foto hochladen'], offen ? ['fertig', '✅', 'Als abgeschlossen markieren'] : null]
+    ? [['k-melder', '💬', 'Nachricht an ' + DB.vorname(p)], ['k-hv', '✉️', 'Nachricht an die Hausverwaltung'], ['k-tel', '📞', 'Gespräch eintragen'], ['massnahme', '🧰', 'Hausmeister machen das'], ['datei', '📎', 'Datei oder Foto hochladen'], ['zusammen', '✨', 'Verlauf zusammenfassen und weiterleiten'], offen ? ['fertig', '✅', 'Als abgeschlossen markieren'] : null]
     : meins && offen ? [['m-nachricht', '💬', 'Nachricht an die Hausmeisterei'], ['datei', '📎', 'Datei oder Foto hochladen'], ['m-erledigt', '✅', 'Das Problem ist gelöst']] : [];
   const liste = wahl.filter(Boolean); if (!liste.length) return '';
   return `<li class="plus-li nodruck"><button type="button" class="plus" data-a="plus" aria-expanded="false" aria-label="Nächste Aktion wählen"><span>+</span></button><span class="plus-text">Nächste Aktion</span>
@@ -411,11 +411,42 @@ function oeffneMassnahme(id) {
   massnahmeZeigen(form);
 }
 
+// ---------- Zusammenfassung des Verlaufs: erstellen, bearbeiten, exportieren, weiterleiten ----------
+function zusZeigen(form) {
+  const ids = idListe(form.empf.value), leute = ids.map(id => DB.person(id)).filter(Boolean);
+  form.querySelector('.empfaenger').innerHTML = leute.map(x => `<div class="personkarte on fest">${avatar(x)}<span>${esc(x.name)}<small>${x.hausmeisterei ? 'Hausmeisterei' : 'Top ' + esc(x.tuer)}</small></span><button type="button" class="kartenkreuz" data-a="zempfweg" data-v="${x.id}" aria-label="${esc(x.name)} entfernen" title="Entfernen">✕</button></div>`).join('')
+    + '<button type="button" class="pluskarte" data-a="zempfplus" aria-label="Person auswählen" title="Person auswählen">+</button>' + (leute.length ? '' : '<span class="hint">Person aus dem Haus auswählen</span>');
+  form.querySelector('[data-c=zempfwahl]').innerHTML = '<option value="">Person auswählen …</option>' + DB.d.personen.filter(x => x.id !== 'aghaus' && !ids.includes(x.id)).sort((x, y) => x.name.localeCompare(y.name, 'de')).map(x => `<option value="${x.id}">${esc(x.name)} · Top ${esc(x.tuer)}</option>`).join('');
+  form.querySelectorAll('[data-a=zkanal]').forEach(k => k.classList.toggle('on', k.dataset.v === form.kanal.value));
+  const n = leute.length + form.adressen.value.split(/[,;\s]+/).filter(x => x.includes('@')).length;
+  form.querySelector('.zus-senden').disabled = !n; form.querySelector('.zus-senden').textContent = n ? `Weiterleiten an ${mz(n, 'Person', 'Personen')}` : 'Weiterleiten';
+}
+function oeffneZus(id) {
+  const m = DB.meldung(id), form = $('#zus-form');
+  form.dataset.id = id; form.dataset.variante = 0;
+  form.innerHTML = `<input type="hidden" name="empf" value=""><input type="hidden" name="kanal" value="matrix">
+    <section class="m-teil"><div class="row spread"><h3>Zusammenfassung <span class="hint">(kannst Du frei ändern)</span></h3>
+      <div class="row ki" style="margin:0"><button type="button" class="btn small" data-a="zusneu">✨ Ausführlicher</button><span class="hint zus-ton">kurz · simuliert</span></div></div>
+      <textarea name="text"></textarea></section>
+    <section class="m-teil"><h3>Exportieren</h3>
+      <div class="row"><button type="button" class="btn small" data-a="zuskopie">📋 Kopieren</button><button type="button" class="btn small" data-a="zustxt">⬇ Textdatei</button><button type="button" class="btn small" data-a="zuspdf">🖨 PDF / Drucken</button></div></section>
+    <section class="m-teil"><h3>Weiterleiten <span class="hint">(an eine oder mehrere Personen)</span></h3>
+      <div class="empfaenger"></div>
+      <select data-c="zempfwahl" aria-label="Person für die Weiterleitung" hidden></select>
+      <div class="row"><span class="hint">Personen aus dem Haus bekommen sie per</span><div class="chips"><button type="button" class="chip" data-a="zkanal" data-v="matrix">Matrix</button><button type="button" class="chip" data-a="zkanal" data-v="email">Email</button></div></div>
+      <input type="text" name="adressen" placeholder="Weitere Email-Adressen, mit Komma getrennt (z. B. die Hausverwaltung)" autocomplete="off">
+      <input type="text" name="betreff" value="${esc(`Zusammenfassung ${m.id}: ${m.titel}`)}" aria-label="Betreff"></section>
+    <div class="row m-fuss"><button type="button" class="btn" data-a="zuszu">Schließen</button><button class="btn primary zus-senden" disabled>Weiterleiten</button></div>`;
+  form.text.value = KI.zusammenfassung(m, 0);
+  $('#zus').showModal(); zusZeigen(form); wachse(form.text, true);
+}
+
 // Textfelder wachsen mit dem Inhalt, weich animiert und ohne Scrollbalken
 function wachse(ta, sofort) {
   if (!ta || !ta.offsetParent || ta.closest('#fb-ebene')) return;
   const alt = ta.offsetHeight; ta.style.transition = 'none'; ta.style.height = 'auto';
-  const neu = ta.scrollHeight + (ta.offsetHeight - ta.clientHeight);
+  const rand = ta.offsetHeight - ta.clientHeight; let neu = ta.scrollHeight + rand;
+  ta.style.height = neu + 'px'; if (ta.scrollHeight > ta.clientHeight) neu = ta.scrollHeight + rand; // zweite Messung: bei kurzer Höhe fehlt sonst eine Zeile
   ta.style.height = alt + 'px'; void ta.offsetHeight;
   if (sofort || Math.abs(neu - alt) < 2) { ta.style.height = neu + 'px'; void ta.offsetHeight; ta.style.transition = ''; return; }
   ta.style.transition = ''; ta.style.height = neu + 'px';
@@ -721,6 +752,22 @@ document.addEventListener('click', ev => {
   else if (a === 'hmstatus') { const m = DB.meldung(el.dataset.id); if (setzeStand(m, v)) { sichern(); zeichne(); toast('Stand: ' + STATUS[v]); } }
   else if (a === 'massnahme') oeffneMassnahme(v);
   else if (a === 'massnahmezu') $('#massnahme').close();
+  else if (a === 'zusammen') oeffneZus(v);
+  else if (a === 'zuszu') $('#zus').close();
+  else if (a === 'zusneu') {
+    const fm = el.closest('form'), info = fm.querySelector('.zus-ton'); el.disabled = true; info.textContent = '✨ schreibt …';
+    setTimeout(() => { if (!el.isConnected) return; const n = (Number(fm.dataset.variante) + 1) % 2; fm.dataset.variante = n; fm.text.value = KI.zusammenfassung(DB.meldung(fm.dataset.id), n); wachse(fm.text); el.disabled = false; el.textContent = n ? '✨ Kürzer' : '✨ Ausführlicher'; info.textContent = (n ? 'ausführlich' : 'kurz') + ' · simuliert'; }, 700);
+  }
+  else if (a === 'zuskopie') { const text = el.closest('form').text.value, ok = () => toast('Zusammenfassung kopiert'); if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, () => toast('Kopieren nicht möglich')); else { const x = el.closest('form').text; x.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('Kopieren nicht möglich'); } } }
+  else if (a === 'zustxt') { const fm = el.closest('form'), l = document.createElement('a'); l.href = URL.createObjectURL(new Blob(['\ufeff' + fm.text.value.replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' })); l.download = `Zusammenfassung-${fm.dataset.id}.txt`; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); toast('Als Textdatei gespeichert'); }
+  else if (a === 'zuspdf') {
+    const fm = el.closest('form'); let b = $('#druckbereich'); if (!b) { b = document.createElement('div'); b.id = 'druckbereich'; document.body.append(b); }
+    b.innerHTML = `<h1>${esc(fm.betreff.value)}</h1><pre>${esc(fm.text.value)}</pre><p>Erstellt am ${zeit(DB.jetzt())} · Meldesystem Treibhaus Donaufeld</p>`;
+    document.body.classList.add('nur-zus'); window.addEventListener('afterprint', () => document.body.classList.remove('nur-zus'), { once: true }); window.print();
+  }
+  else if (a === 'zempfweg') { const fm = el.closest('form'); fm.empf.value = idListe(fm.empf.value).filter(x => x !== v).join(','); zusZeigen(fm); }
+  else if (a === 'zempfplus') { const w = el.closest('form').querySelector('[data-c=zempfwahl]'); w.hidden = !w.hidden; if (!w.hidden) w.focus(); }
+  else if (a === 'zkanal') { const fm = el.closest('form'); fm.kanal.value = v; zusZeigen(fm); }
   else if (a === 'mwer' || a === 'mwerweg') { const fm = el.closest('form'), ids = idListe(fm.wer.value); fm.wer.value = (ids.includes(v) ? ids.filter(x => x !== v) : [...ids, v]).join(','); massnahmeZeigen(fm); }
   else if (a === 'mempfweg') { const fm = el.closest('form'); fm.empf.value = idListe(fm.empf.value).filter(x => x !== v).join(','); massnahmeZeigen(fm); }
   else if (a === 'mempfplus') { const w = el.closest('form').querySelector('[data-c=mempfwahl]'); w.hidden = !w.hidden; if (!w.hidden) w.focus(); }
@@ -735,6 +782,7 @@ document.addEventListener('click', ev => {
   else if (a === 'plusgeh') {
     const li = el.closest('.plus-li'); li.querySelector('.plus-menue').hidden = true; li.querySelector('.plus').classList.remove('on');
     if (v === 'massnahme') return oeffneMassnahme(el.dataset.id);
+    if (v === 'zusammen') return oeffneZus(el.dataset.id);
     if (v === 'datei') return $('[data-c=anhangneu]').click();
     if (v === 'fertig') { const m = DB.meldung(el.dataset.id); if (setzeStand(m, 'erledigt')) { sichern(); zeichne(); toast('Als abgeschlossen markiert'); } return; }
     const ziel = $('#' + v); if (!ziel) return;
@@ -833,6 +881,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('input', ev => {
   const z = ev.target;
   if (z.tagName === 'TEXTAREA') wachse(z);
+  if (z.form && z.form.id === 'zus-form') { if (z.name === 'adressen') zusZeigen(z.form); return; }
   if (z.form && z.form.id === 'massnahme-form') {
     const fm = z.form;
     if (z.name === 'text') { z.dataset.hand = '1'; return; }
@@ -861,6 +910,7 @@ document.addEventListener('change', async ev => {
     if (z.dataset.c === 'mempfwahl' && z.value) { fm.empf.value = [...new Set([...idListe(fm.empf.value), z.value])].join(','); z.hidden = true; }
     if (z.name !== 'text') massnahmeZeigen(fm); return;
   }
+  if (ev.target.form && ev.target.form.id === 'zus-form') { const fm = ev.target.form, z = ev.target; if (z.dataset.c === 'zempfwahl' && z.value) { fm.empf.value = [...new Set([...idListe(fm.empf.value), z.value])].join(','); z.hidden = true; zusZeigen(fm); } return; }
   const hmTage = ev.target.closest('[data-hmtage]');
   if (hmTage && ev.target.type === 'range') { const m = DB.meldung(hmTage.dataset.hmtage); m.hvErinnerungTage = Number(ev.target.value); sichern(); zeichneNav(); toast('Erinnerung: nach ' + tageText(m.hvErinnerungTage)); return; }
   if (!el) {
@@ -918,6 +968,15 @@ document.addEventListener('submit', async ev => {
   ev.preventDefault();
   const form = ev.target, art = form.dataset.f, fd = new FormData(form), f = Object.fromEntries(fd), m = form.dataset.id && DB.meldung(form.dataset.id), p = ich();
   const antwort = ev.submitter && ev.submitter.value;
+  if (art === 'zus') {
+    const x = DB.meldung(form.dataset.id), leute = idListe(f.empf).map(id => DB.person(id)).filter(Boolean), adressen = f.adressen.split(/[,;\s]+/).filter(a => a.includes('@'));
+    if (!leute.length && !adressen.length) return toast('Bitte mindestens eine Person oder Adresse angeben');
+    const hm = S.modus === 'hm', von = hm ? alsHm() : p.name, matrix = f.kanal === 'matrix';
+    const doks = [...leute.map(l => DB.neuesDokument({ art: matrix ? 'nachricht' : 'email', von, an: matrix ? l.name : (l.email || l.name), betreff: f.betreff, text: f.text })),
+      ...adressen.map(a => DB.neuesDokument({ art: 'email', von: hm ? DB.d.einstellungen.absender : von, an: a, betreff: f.betreff, text: f.text }))];
+    DB.eintrag(x, von, hm ? 'hm' : 'mieter', `✨ Zusammenfassung weitergeleitet${leute.length ? ` per ${matrix ? 'Matrix' : 'Email'} an ${DB.reihe(leute.map(l => l.name))}` : ''}${adressen.length ? `${leute.length ? ' und' : ''} per Email an ${DB.reihe(adressen)}` : ''}.`, doks[0]);
+    $('#zus').close(); sichern(); zeichne(); toast(`Zusammenfassung an ${mz(doks.length, 'Person', 'Personen')} weitergeleitet (im Prototyp nur gespeichert)`); return;
+  }
   if (art === 'sammel') {
     const ml = [...S.auswahl].map(id => DB.meldung(id)).filter(Boolean);
     for (const x of ml) {

@@ -123,6 +123,7 @@ Die rechte Spalte besteht aus einzelnen Kacheln; alles speichert sofort, einen S
 
 - **Textfelder** haben nie Scrollbalken: Sie wachsen weich animiert mit dem Text (`wachse()` in `app.js`).
 - **Verlauf:** Datum (fett, mit Wochentag) und Uhrzeit stehen als eigene Marke vor jedem Eintrag.
+- **Zusammenfassung des Verlaufs** (Knopf „✨ Zusammenfassung“ beim Verlauf und im Plus): erzeugt einen Text mit aktuellem Stand, den wichtigsten Einträgen und dem nächsten Schritt, kurz oder ausführlich. Der Text ist frei änderbar, lässt sich kopieren, als Textdatei speichern oder als PDF drucken und an eine oder mehrere Personen weiterleiten: Personen aus dem Haus per Matrix oder Email, weitere Email-Adressen frei eintragbar. Die Weiterleitung steht im Verlauf. Im Prototyp ist die Zusammenfassung aus den Daten zusammengesetzt (`KI.zusammenfassung` in `ki.js`); in der echten App schreibt sie das Sprachmodell.
 
 ## Offen
 

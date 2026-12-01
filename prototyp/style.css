@@ -633,3 +633,20 @@ textarea { overflow: hidden; resize: none; transition: height .2s ease; }
 .zeitmarke b { font-weight: 800; }
 .timeline .wer { color: var(--text-light); }
 @media (max-width: 820px) { .tagraster { gap: 5px; } .tagraster .tagknopf { padding: 6px 2px; border-radius: 12px; } .tagraster .tagknopf b { font-size: 17px; } .datumzeile { grid-template-columns: 1fr; } }
+
+/* ---------- Zusammenfassung des Verlaufs ---------- */
+#zus { width: min(94vw, 720px); padding: 0; border-radius: 22px; overflow: hidden; }
+#zus .kreuz { top: 16px; right: 16px; }
+#zus-form { padding: 6px 24px 22px; max-height: min(76vh, 760px); overflow: auto; }
+#zus-form textarea { font-size: 15.5px; line-height: 1.55; min-height: 200px; }
+.verlauf-kopf { margin-top: 26px; }
+.verlauf-kopf h2 { margin: 0; }
+#druckbereich { display: none; }
+@media print {
+  body.nur-zus > *:not(#druckbereich) { display: none !important; }
+  body.nur-zus #druckbereich { display: block; padding: 24px; color: #000; font-family: system-ui, sans-serif; }
+  body.nur-zus #druckbereich h1 { font-size: 20px; }
+  body.nur-zus #druckbereich pre { white-space: pre-wrap; font: inherit; font-size: 13px; line-height: 1.5; }
+  body.nur-zus #druckbereich p { font-size: 11px; color: #555; margin-top: 24px; }
+}
+@media (max-width: 820px) { #zus-form { padding: 4px 16px 18px; } }
