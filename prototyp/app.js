@@ -155,8 +155,8 @@ function liste(meldungen, mitPerson, opt) {
       ${o.neu && m.gesehenHm === false ? '<span class="neu-marke" title="Noch nicht geöffnet">NEU</span>' : ''}
       ${o.wahl ? `<input type="checkbox" class="punkt" data-c="auswahl" value="${m.id}" ${S.auswahl.has(m.id) ? 'checked' : ''} aria-label="${m.id} auswählen">` : ''}
       <div class="ticket-icon">${ORT_ICON[m.ort] || '📍'}</div>
-      <div class="ticket-main"><div class="ticket-ort">${esc(m.ort + top)}</div><div class="ticket-titel">${esc(m.titel)}</div>
-        <div class="hint"><span class="nr">${m.id}</span>${mitPerson ? ` · ${esc(p.name)}` : ''} · ${datum(m.erstellt)}${m.anhaenge.length ? ` · 📎 ${m.anhaenge.length}` : ''}</div></div>
+      <div class="ticket-main"><div class="ticket-ort">${esc(m.ort + top)}${mitPerson ? ` <span class="ort-name">· ${esc(p.name)}</span>` : ''}</div><div class="ticket-titel">${esc(m.titel)}</div>
+        <div class="hint"><span class="nr">${m.id}</span> · ${datum(m.erstellt)}${m.anhaenge.length ? ` · 📎 ${m.anhaenge.length}` : ''}</div></div>
       <div class="ticket-pills">${fertig ? '<span></span>' : pillD(m.dringlichkeit)}${o.stand ? `<button type="button" class="pill s-${m.status} standknopf" data-a="standwahl" data-v="${m.id}" title="Stand ändern">${STATUS[m.status]} <span aria-hidden="true">▾</span></button>` : pillS(m.status)}</div>
     </div>`; }).join('')}</div>`;
 }
@@ -232,21 +232,23 @@ function ansichtMeldung() {
   const team = DB.raumteam(m.ort), gleiche = DB.d.meldungen.filter(x => x !== m && x.status !== 'erledigt' && x.gewerk === m.gewerk);
   let h = `<div class="row spread nodruck">${zurueck('gehe', hm ? 'alle' : !eigen && DB.zustaendig(m, S.personId) ? 'bereich' : 'meine', 'Zurück zur Übersicht')}<button class="btn small" data-a="drucken" title="Meldung mit Verlauf drucken oder als PDF speichern">🖨 PDF / Drucken</button></div>
     <div class="kopf ${offen ? `d${m.dringlichkeit}-rand` : ''}"><div class="ticket-icon gross">${ORT_ICON[m.ort] || '📍'}</div>
-      <div style="flex:1"><h1>${esc(m.titel)}</h1><div class="row"><span class="pill nr-pill">${m.id}</span>${m.hvNr ? `<span class="pill nr-pill">HV: ${esc(m.hvNr)}</span>` : ''}${offen ? pillD(m.dringlichkeit) : ''}</div></div>
+      <div style="flex:1"><h1>${esc(m.titel)}</h1><div class="row"><span class="pill nr-pill">${m.id}</span>${m.hvNr ? `<span class="pill nr-pill">HV: ${esc(m.hvNr)}</span>` : ''}${offen ? pillD(m.dringlichkeit) : ''}<span class="gemeldet-am">Gemeldet am <b>${zeit(m.erstellt)}</b></span></div></div>
       <div class="stand"><span class="hint">Aktueller Stand</span>${pillS(m.status)}</div></div>
     <div class="two"><div>
-    <div class="card"><div style="white-space:pre-wrap">${esc(m.beschreibung)}</div>
+    <div class="card"><div class="beschreibung"><div class="row spread"><span class="beschr-titel">📝 Beschreibung</span>${hm ? '<button type="button" class="btn small nodruck" data-a="beschrbearbeiten">✏️ Bearbeiten</button>' : ''}</div>
+        <div class="beschr-text">${esc(m.beschreibung)}</div>
+        ${hm ? `<form data-f="beschreibung" data-id="${m.id}" hidden><textarea name="text" required>${esc(m.beschreibung)}</textarea>
+          <div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" class="btn small" data-a="beschrbearbeiten">Abbrechen</button><button class="btn small primary">Speichern</button></div></form>` : ''}</div>
       <div class="meta">
         <div><span>Gemeldet von</span>${esc(p.name)} · Top ${esc(p.tuer)}</div>
         <div><span>Ort</span>${esc(m.ort)}${team ? `<br><span class="klein">${esc(team.name)}</span>` : ''}</div>
         <div><span>Ansprechperson für HV und Firmen</span>${esc(DB.ansprechText(m))}</div>
         <div><span>Kontakt gewünscht per</span>${m.kontakt.map(k => `${KONTAKT[k]}: ${esc(kontaktWert(p, k))}`).join('<br>')}</div>
-        <div><span>Gemeldet am</span>${zeit(m.erstellt)}</div>
       </div>${m.vermerk ? `<p class="vermerk">📋 ${esc(m.vermerk)}</p>` : ''}</div>
     <div class="card"><strong>Fotos und Dateien</strong>
       ${m.anhaenge.length ? `<div class="anhaenge">${m.anhaenge.map(a => anhangHtml(a)).join('')}</div>` : '<p class="hint">Noch keine Dateien.</p>'}
       ${hm || meins ? `<div class="drops nodruck"><label class="drop klein"><input type="file" multiple data-c="anhangneu" data-id="${m.id}" accept="image/*,.pdf,.doc,.docx,.txt"><span>📎 Weitere Datei hochladen</span></label><label class="drop klein kamera"><input type="file" data-c="anhangneu" data-id="${m.id}" accept="image/*" capture="environment"><span>📷 Foto aufnehmen</span></label></div>` : ''}</div>
-    <div class="row spread verlauf-kopf"><h2>Verlauf</h2>${hm || meins ? `<button type="button" class="btn small nodruck" data-a="zusammen" data-v="${m.id}">✨ Zusammenfassung</button>` : ''}</div>
+    <div class="row spread verlauf-kopf"><h2>Verlauf</h2>${hm || meins ? `<button type="button" class="btn small nodruck" data-a="zusammen" data-v="${m.id}">✨ Zusammenfassung erstellen</button>` : ''}</div>
     <ul class="timeline">${plusPunkt(m, p, hm, meins, offen)}${m.verlauf.map((v, i) => ({ v, i })).sort((a, b) => b.v.zeit - a.v.zeit || b.i - a.i).map(({ v }) => { const dok = v.dok && DB.dokument(v.dok); return `<li class="${v.art}"><div class="when"><span class="zeitmarke"><b>${new Date(v.zeit).toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</b> ${new Date(v.zeit).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })} Uhr</span><span class="wer">${esc(v.wer)}</span></div><div class="text">${esc(v.text)}</div>
       ${dok ? `<button class="btn small" data-a="dok" data-v="${dok.id}">${dok.art === 'email' ? '✉️ Email ansehen' : '💬 Nachricht ansehen'}</button>` : ''}</li>`; }).join('')}</ul>
     </div><div>`;
@@ -771,6 +773,7 @@ document.addEventListener('click', ev => {
   else if (a === 'massnahme') oeffneMassnahme(v);
   else if (a === 'massnahmezu') $('#massnahme').close();
   else if (a === 'zusammen') oeffneZus(v);
+  else if (a === 'beschrbearbeiten') { const b = el.closest('.beschreibung'), fm = b.querySelector('form'), auf = fm.hidden; fm.hidden = !auf; b.querySelector('.beschr-text').hidden = auf; b.classList.toggle('offen', auf); if (auf) { fm.text.value = DB.meldung(fm.dataset.id).beschreibung; wachse(fm.text, true); fm.text.focus(); } }
   else if (a === 'zuszu') $('#zus').close();
   else if (a === 'zusneu') {
     const fm = el.closest('form'), info = fm.querySelector('.zus-ton'); el.disabled = true; info.textContent = '✨ schreibt …';
@@ -1033,6 +1036,9 @@ document.addEventListener('submit', async ev => {
     }
     else { DB.eintrag(m, alsHm(), 'hm', `Email an die Hausverwaltung gesendet${S.hvAnh.size ? `, ${mz(S.hvAnh.size, 'Anhang', 'Anhänge')}` : ''}.`, DB.neuesDokument({ art: 'email', von: DB.d.einstellungen.absender, an: f.an, betreff: f.betreff, text: f.text, anhaenge: [...S.hvAnh] })); m.letzteHvAktion = DB.jetzt(); if (m.status === 'neu') m.status = 'gemeldet'; }
     toast('Gesendet (im Prototyp nur gespeichert)');
+  } else if (art === 'beschreibung') {
+    const neu = f.text.trim(); if (neu === m.beschreibung.trim()) { zeichne(); return; }
+    DB.eintrag(m, alsHm(), 'hm', `Beschreibung geändert.\nVorher: ${m.beschreibung}`); m.beschreibung = neu; toast('Beschreibung gespeichert');
   } else if (art === 'gespraech') {
     const tm = DB.raumteam(m.ort), rt = tm && DB.teamPerson(tm.id), hv = f.art === 'Hausverwaltung', name = f.partner.trim(), tel = f.tel.trim();
     const mit = f.art === 'melder' ? DB.melder(m).name : f.art === 'rt' ? `${rt.name} (Ansprechpartner ${tm.id})` : [f.art === 'Sonstige' && name ? '' : f.art, name].filter(Boolean).join(': ');

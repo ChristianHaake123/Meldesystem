@@ -694,3 +694,14 @@ textarea { overflow: hidden; resize: none; transition: height .2s ease; }
   body.nur-zus #druckbereich .zb-icon, body.nur-zus #druckbereich .ticket-icon { box-shadow: none; background: none; }
   body.nur-zus #druckbereich .druckfuss { font-size: 11px; color: #555; margin-top: 20px; }
 }
+
+/* ---------- Meldung: Beschreibung abgesetzt, Gemeldet am im Kopf, Name im orangen Teil ---------- */
+.beschreibung { padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--primary-el) 9%, var(--bg-soft)); border-left: 5px solid var(--primary-el); }
+.beschreibung.offen { background: var(--bg-soft); }
+.beschr-titel { font-size: 14.5px; font-weight: 800; letter-spacing: .3px; color: var(--text-light); }
+.beschr-text { white-space: pre-wrap; font-size: 18px; line-height: 1.5; margin-top: 6px; }
+.beschr-text[hidden], .beschreibung form[hidden] { display: none; }
+.beschreibung textarea { margin-top: 8px; font-size: 17.5px; line-height: 1.5; min-height: 90px; }
+.gemeldet-am { color: var(--text-light); font-size: 15px; }
+.gemeldet-am b { color: var(--text); font-weight: 700; }
+.ort-name { font-weight: 700; }
