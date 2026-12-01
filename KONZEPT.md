@@ -1,0 +1,103 @@
+# Meldesystem Treibhaus Donaufeld – Konzept und Stand
+
+Internes Meldesystem für Schäden und Störungen der Baugruppe Treibhaus Donaufeld.
+Nextcloud: https://wir.treibhausdonaufeld.at · Chat: Matrix/Element.
+
+## Beteiligte
+
+- **MieterInnen:** melden Probleme (Name, Türnummer, Kontaktweg Telefon/Email/Matrix, Dringlichkeit), sehen und bearbeiten ihre Meldungen, markieren sie als erledigt. Werden regelmäßig gefragt, ob das Problem gelöst ist (alle 2 Wochen, verlängerbar auf max. 4), per Email mit Link, Ja/Nein und Anmerkung; später evtl. Sprachnachricht mit Transkription.
+- **Hausmeisterei (bestimmte MieterInnen):** Überblick, Weitermeldung an die HV per anpassbarem Email-Entwurf (mehrere Meldungen auf einmal, klar getrennt, mit Ticketnummer), Nachrichten an MieterIn und HV, Übernahme von HV-Antworten in den Bearbeitungsstand, Erinnerungen mit einstellbarer Frequenz und Pause.
+- **Hausverwaltung (HV):** nur per Email; eigene Vorgangsnummern werden mitgespeichert.
+- **Nextcloud-Admins (Treibhaus-Mitglieder):** installieren die App und geben Datenzugänge frei.
+
+Alle Interaktionen werden mit Datum und Uhrzeit im Verlauf der Meldung gespeichert.
+
+## Entscheidungen (29.11.2026)
+
+- Echte Nextcloud-App (keine eingebettete Fremdseite). Admins dürfen eigene Apps installieren.
+- Umschalter „Meine Meldungen | Hausmeisterei“ oben in der linken Leiste, nur für die Hausmeisterei sichtbar.
+- Dringlichkeit in 3 Stufen: 1. dringend · 2. sollte bald erledigt werden · 3. hat Zeit, darf aber nicht vergessen werden.
+- Matrix als Kontaktweg schon beim Melden wählbar; der Versand über Matrix kommt später.
+- Ticketnummern: `TH-JJJJ-0001`.
+- Erst Prototyp mit erfundenen Daten, dann Anbindung.
+
+## Ergänzt am 29.11.2026 (zweite Runde)
+
+- Nextcloud gesehen: Version 35, Grundfarbe `#45508a`, hell/dunkel folgt dem System, Kopfleiste 44 px, runde Ecken 16 px. Prototyp nutzt dieses Schema.
+- Stände: Noch nicht gemeldet · Gemeldet und in Bearbeitung · Abgeschlossen.
+- Orte: „Sonstiges“ oben, danach alphabetisch (Liste in `app.js`, `ORT_ICON`).
+- Kontaktwege mit Mehrfachauswahl.
+- Im Haus wird geduzt: Emails und Nachrichten an MieterInnen mit Vorname („Hallo Mira,“). An die HV weiter per Sie.
+- Fotos/Dateien an Meldungen, später nachladbar; im HV-Entwurf einzeln anhakbar plus zusätzlicher Upload.
+- Verlauf: jeder Eintrag mit Email/Nachricht hat einen Knopf zur Einzelansicht, von dort zurück zur Meldung.
+- Navigation und Zurück immer als Pillen-Knöpfe, keine Textlinks.
+- Aussehen: verspielter (Karten, Icons je Ort, Kacheln, Fortschrittsleiste), aber übersichtlich.
+
+## Ergänzt am 29.11.2026 (dritte Runde)
+
+- Meldung zeigt nur den aktuellen Stand (keine Fortschrittsleiste). In Listen stehen Dringlichkeit und Stand in festen Spalten.
+- Hausmeisterei-Übersicht mit Suchfeld (Türnummer, Name, Ort, Schaden, Ticketnummer; sucht in allen Ständen).
+- Nachrichten an MieterIn und HV sind aufklappbare Pillen. HV-Nachricht: Adresse (Standard, änderbar), Betreff, Text, „Anhänge von … mitsenden“, Fenster zur Einzelauswahl mit Miniaturen.
+- Telefon: Die App ruft nicht an und schickt keine SMS. Wählt jemand Telefon, sieht die Hausmeisterei einen Hinweis mit Nummer (reine Info). Nachrichten gehen per Email/Matrix. SMS wäre später über einen kostenpflichtigen Dienst möglich (offen).
+
+## Ergänzt am 29.11.2026 (vierte und fünfte Runde)
+
+- Gespräche mit der HV trägt die Hausmeisterei in der Meldung ein (mit wem, Inhalt, HV-Nummer); landet im Verlauf und setzt die Erinnerungsfrist neu.
+- Jede Email an die HV (Sammel-Email oder einzeln aus der Meldung) und jedes eingetragene HV-Gespräch setzt „Noch nicht gemeldet“ auf „Gemeldet und in Bearbeitung“.
+- Kontaktweg heißt beim Melden „Telefon (nur notfalls)“, weil die Hausmeisterei ungern telefoniert; der Hinweis für die Hausmeisterei bleibt „… möchte angerufen werden“, Nummer mit Kopier-Knopf.
+- Neue Meldung: gewählte Dateien erscheinen sofort als Miniaturen wie in der Meldung, einzeln entfernbar.
+- Hausmeisterei kann den Ort einer Meldung ändern (unter Bearbeitungsstand, Änderung steht im Verlauf).
+
+## Ergänzt am 29.11.2026 (sechste Runde)
+
+- Neue Meldung: Name und Türnummer sind Eingabefelder (Platzhalter „Karlsson vom Dach“ und „51“). Beim Tippen des Namens wird die Türnummer live aus der Kontaktliste ergänzt, sobald der Namensanfang eindeutig ist; sie bleibt überschreibbar. Name und Türnummer werden in der Meldung gespeichert (`m.name`, `m.tuer`), Kontaktdaten kommen weiter vom angemeldeten Konto. Offen für die echte App: Name aus dem Login vorbelegen?
+- Ort: Eingabefeld mit aufklappender Vorschlagsliste, freie Eingabe möglich (auch bei der Hausmeisterei). Neu in der Liste: Balkon, Gang Stock 1 bis Gang Stock 9.
+- Nach dem Absenden erscheint ein Popup „Meldung angekommen“ mit Ticketnummer.
+- Beispielperson „Karlsson vom Dach“, Tür 51, ergänzt (erfunden).
+
+## Altbestand: Mängelliste eingelesen (30.11.2026)
+
+- **`prototyp/altbestand.js` enthält ECHTE Daten** (Namen der erwachsenen Mitglieder je Top, echte Mängel). Nur lokal, nicht weitergeben oder veröffentlichen. Kontaktdaten wurden bewusst nicht übernommen. Die Beispieldaten in `daten.js` bleiben erfunden.
+- Quellen in Nextcloud: `04 AG Haus/Übernahme und Mängellisten/Mängelliste Gemeinschaftsräume und Nachmeldungen.xlsx` und `09 Members Only/Mitgliederliste_Wohnungsliste.xlsx` (Blatt Personenliste: Top, Vorname, Nachname, nur Erwachsene).
+- Einlesen im Prototyp: Knopf „Mängelliste einlesen (echte Daten)“ im Kasten „Nur im Prototyp“ (`DB.altbestandEinlesen`). Ein Mangel = eine Meldung, 93 Stück: 79 in Tops, 14 in Gemeinschaftsflächen (diese unter „AG Haus (Mängelliste)“).
+- Mehrere Mitglieder in einem Top: Meldung ist allen zugeordnet (`m.personId` + `m.mitIds`), alle sehen sie unter „Meine Meldungen“, Vermerk steht in der Meldung und im Verlauf.
+- Übernommen: gelb markiert → Dringend (8), durchgestrichen/„Erledigt“/„Gelöst“ → Abgeschlossen (6), alles andere „Sollte bald erledigt werden“ und „Noch nicht gemeldet“.
+- Top 9 fehlte in der Wohnungsliste; Name und Kontaktdaten (Telefon, Email) hat Christian am 30.11.2026 nachgereicht. Sie stehen in `altbestand.js` unter `kontakte`, die 2 Meldungen sind zugeordnet. Nachträge in `altbestand.js` übernimmt der Prototyp beim Laden von selbst (`DB.altbestandNachtragen`).
+- Top 9 steht in der Mängelliste zweimal (Zeile 35 und 41, WC ohne Wasser). Beide sind zu einer Meldung zusammengelegt (`wie: 35` in `altbestand.js`), der Text der zweiten Zeile steht in der Beschreibung. Damit 92 Meldungen, 78 in Tops.
+- Offen: Ob die Mängel schon an die HV/SAG gemeldet wurden, geht aus der Liste nicht hervor.
+- An die HV heißt es „Top“ statt „Tür“.
+
+## Textvorschläge mit LLM (im Prototyp simuliert)
+
+- Stand Prototyp: Knopf „✨ Textvorschlag“ über dem Textfeld bei Nachricht an MieterIn, Nachricht an die HV und Sammel-Email. Jeder Klick liefert eine andere Tonlage (sachlich und kurz · freundlich und ausführlich · mit Nachdruck), „↩ Mein Text“ holt den eigenen Text zurück. Die Antwort ist simuliert (`prototyp/ki.js`, Bausteine statt Sprachmodell). Für die echte App wird nur `KI.vorschlag()` ersetzt; der Entwurf bleibt immer bearbeitbar, gesendet wird nur nach Klick.
+- Weg in Nextcloud: die App ruft die Nextcloud-Schnittstelle für KI-Aufgaben (Task Processing, „Nextcloud Assistant“) auf. Welches Modell dahinter läuft (lokal am Server oder ein externer Dienst), stellen die Admins ein; die App enthält keine eigenen Zugangsschlüssel.
+- Ton: Referenz-Emails werden als Beispiele mitgegeben.
+- Datenschutz: Namen, Türnummern und Kontaktdaten vor dem Aufruf durch Platzhalter ersetzen und danach wieder einsetzen; bei externem Dienst EU-Anbieter mit Auftragsverarbeitung. Mit den Admins klären, ob der Assistant schon installiert ist.
+
+## Ausprobieren und Rückmeldungen (01.12.2026)
+
+- Beispielliste auf 50 erfundene Meldungen erweitert (`prototyp/beispiele.js`, 30 erfundene Personen), gemischt nach Ort, Dringlichkeit und Stand, damit die Listen wie im echten Betrieb aussehen.
+- Anmerkungs-Werkzeug (`prototyp/feedback.js`, `feedback.css`): kleiner gelber Notizzettel oben rechts, klappt zu „Bereich markieren“ (Stift, Rückgängig, Wiederholen, Alle löschen, Text) und „Anmerkung schreiben“ auf. Beim Speichern entsteht ein Bildschirmfoto mit den roten Markierungen; die Striche werden zusätzlich relativ zur Fenstergröße gespeichert. Ohne Text wird „Bitte den rot markierten Bereich ansehen.“ eingesetzt. Vorbild: „Fehlerstellen einkringeln“ bei Memoryfactory.
+- „Meine Anmerkungen“ → „Abschicken“ erzeugt eine HTML-Datei mit Bildern und Texten (am Handy über „Teilen“), die an Christian geht. Es gibt keinen Server; gespeichert wird im Browser. Später denkbar: automatisch in einen Nextcloud-Ordner hochladen.
+- Veröffentlichung: Git-Repo im Ordner `TREIBHAUS-MELDESYSTEM`, `altbestand.js` ist über `.gitignore` ausgeschlossen. Ziel: Repo „Meldesystem“ auf GitHub mit GitHub Pages zum Ausprobieren.
+
+## Offen
+
+- Türnummern-Liste liegt in Nextcloud unter „09 Members Only“, Personen unter Kontakte.
+- Gemeinsames Postfach der Hausmeisterei: Adresse und Ansprechperson der HV folgen.
+- Referenz-Emails für den Ton der Entwürfe folgen.
+- Altbestand an Meldungen (bisher per Email) folgt; bis dahin erfundene Beispiele.
+
+## Prototyp
+
+Ordner `prototyp/` (reines HTML/CSS/JS, kein Build):
+
+- `daten.js`: Datenschicht `DB` mit Beispieldaten, speichert im Browser. Nur diese Datei wird später gegen die Nextcloud-Anbindung getauscht.
+- `beispiele.js`: weitere erfundene Beispieldaten (zusammen 50 Meldungen).
+- `feedback.js`, `feedback.css`: Anmerkungs-Werkzeug, gehört nicht zur späteren App.
+- `app.js`: Oberfläche und Abläufe.
+- `ki.js`: simulierte Textvorschläge, später Aufruf der Nextcloud-KI-Schnittstelle.
+- `style.css`: Farben als Variablen im Nextcloud-Standard, später ans Treibhaus-Theme anpassen.
+
+Starten: Vorschau `treibhaus-meldesystem` (Port 4391), eingetragen in `MEMORYFACTORY/.claude/launch.json`.
+Im Prototyp wird nichts verschickt; Emails werden nur im Verlauf gespeichert. Der Kasten „Nur im Prototyp“ erlaubt Personenwechsel, Zeit vorspulen und simulierte HV-Antworten.

@@ -1,0 +1,247 @@
+// Datenschicht des Prototyps.
+// Alles läuft über das Objekt DB. Später wird nur diese Datei gegen die echte
+// Nextcloud-Anbindung getauscht; app.js bleibt gleich.
+// ALLE PERSONEN, MELDUNGEN UND EMAILS HIER SIND ERFUNDEN.
+
+const TAG = 24 * 60 * 60 * 1000;
+const SCHLUESSEL = 'treibhaus-meldesystem-v2';
+
+function beispielBild(text, farbe) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420"><rect width="640" height="420" fill="${farbe}"/><circle cx="520" cy="90" r="60" fill="rgba(255,255,255,.25)"/><rect x="80" y="150" width="300" height="190" rx="14" fill="rgba(255,255,255,.35)"/><text x="320" y="390" font-family="sans-serif" font-size="26" fill="#fff" text-anchor="middle">${text}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+const KARLSSON = { id: 'p5', name: 'Karlsson vom Dach', tuer: '51', email: 'karlsson@example.org', tel: '0660 000 00 05', matrix: '@karlsson:treibhaus', hausmeisterei: false };
+
+function startDaten() {
+  const jetzt = Date.now();
+  const vor = (tage, stunden = 0) => jetzt - tage * TAG - stunden * 3600000;
+  const hv = 'hausverwaltung@example.org', hm = 'hausmeisterei@example.org';
+  const basis = { abfrageTage: 14, hvErinnerungTage: 7, hvErinnerungPause: false, hvNr: '', anhaenge: [], abfrageGesendetFuer: null };
+  const d = {
+    zeitVersatz: 0,
+    zaehler: 6,
+    dokZaehler: 10,
+    einstellungen: { hvName: 'Hausverwaltung (Platzhalter)', hvEmail: hv, absender: hm },
+    personen: [
+      { id: 'p1', name: 'Mira Beispiel', tuer: '1/07', email: 'mira@example.org', tel: '0660 000 00 01', matrix: '@mira:treibhaus', hausmeisterei: false },
+      { id: 'p2', name: 'Jonas Muster', tuer: '2/14', email: 'jonas@example.org', tel: '0660 000 00 02', matrix: '@jonas:treibhaus', hausmeisterei: true },
+      { id: 'p3', name: 'Aylin Probe', tuer: '1/21', email: 'aylin@example.org', tel: '0660 000 00 03', matrix: '@aylin:treibhaus', hausmeisterei: false },
+      { id: 'p4', name: 'Theo Vorlage', tuer: '3/05', email: 'theo@example.org', tel: '0660 000 00 04', matrix: '@theo:treibhaus', hausmeisterei: true },
+      KARLSSON,
+    ],
+    dokumente: [
+      { id: 'd1', art: 'email', zeit: vor(8), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: TH-2026-0001', anhaenge: ['a1'],
+        text: 'Sehr geehrte Damen und Herren,\n\nim Namen der Hausmeisterei der Baugruppe Treibhaus Donaufeld melden wir folgenden Schaden:\n\nTicket TH-2026-0001\nBetrifft: Heizung im Wohnzimmer bleibt kalt\nOrt: Wohnung, Tür 1/07\n\nDer Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm.\n\nVielen Dank und freundliche Grüße\nJonas Muster\nHausmeisterei Treibhaus Donaufeld' },
+      { id: 'd2', art: 'email', zeit: vor(19), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: TH-2026-0002', anhaenge: [],
+        text: 'Sehr geehrte Damen und Herren,\n\nwir melden folgenden Schaden:\n\nTicket TH-2026-0002\nBetrifft: Wasserhahn in der Küche tropft\nOrt: Wohnung, Tür 1/21\n\nVielen Dank und freundliche Grüße\nTheo Vorlage\nHausmeisterei Treibhaus Donaufeld' },
+      { id: 'd3', art: 'email', zeit: vor(12), von: hv, an: hm, betreff: 'AW: Schadensmeldung Treibhaus Donaufeld: TH-2026-0002', anhaenge: [],
+        text: 'Sehr geehrte Hausmeisterei,\n\nzu TH-2026-0002: Der Installateur ist beauftragt und meldet sich wegen eines Termins. Unsere Vorgangsnummer: HV-48213\n\nMit freundlichen Grüßen\nIhre Hausverwaltung' },
+      { id: 'd4', art: 'nachricht', zeit: vor(11), von: 'Theo Vorlage (Hausmeisterei)', an: 'Aylin Probe', betreff: 'Nachricht zu TH-2026-0002', anhaenge: [],
+        text: 'Hallo Aylin,\n\ndie Hausverwaltung hat einen Installateur beauftragt. Er meldet sich bei Dir wegen eines Termins.\n\nLiebe Grüße\nTheo (Hausmeisterei)' },
+    ],
+    meldungen: [
+      { ...basis, id: 'TH-2026-0001', personId: 'p1', titel: 'Heizung im Wohnzimmer bleibt kalt',
+        beschreibung: 'Der Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm, die anderen funktionieren. Entlüften hat nichts gebracht.',
+        ort: 'Wohnung', dringlichkeit: 1, kontakt: ['telefon', 'matrix'], status: 'gemeldet',
+        erstellt: vor(9), naechsteAbfrage: vor(9) + 14 * TAG, letzteHvAktion: vor(8),
+        anhaenge: [{ id: 'a1', name: 'heizkoerper.jpg', typ: 'image/svg+xml', groesse: 48000, daten: beispielBild('Beispielfoto: Heizkörper', '#c2553f'), von: 'Mira Beispiel', zeit: vor(9) }],
+        verlauf: [
+          { zeit: vor(9), wer: 'Mira Beispiel', art: 'mieter', text: 'Meldung erstellt, 1 Datei angehängt.' },
+          { zeit: vor(8), wer: 'Jonas Muster (Hausmeisterei)', art: 'hm', text: 'Per Email an die Hausverwaltung gemeldet.', dok: 'd1' },
+        ] },
+      { ...basis, id: 'TH-2026-0002', personId: 'p3', titel: 'Wasserhahn in der Küche tropft',
+        beschreibung: 'Der Wasserhahn tropft dauerhaft, auch wenn er fest zugedreht ist.',
+        ort: 'Wohnung', dringlichkeit: 3, kontakt: ['email'], status: 'gemeldet', hvNr: 'HV-48213',
+        erstellt: vor(20), naechsteAbfrage: vor(6), letzteHvAktion: vor(12),
+        verlauf: [
+          { zeit: vor(20), wer: 'Aylin Probe', art: 'mieter', text: 'Meldung erstellt.' },
+          { zeit: vor(19), wer: 'Theo Vorlage (Hausmeisterei)', art: 'hm', text: 'Per Email an die Hausverwaltung gemeldet.', dok: 'd2' },
+          { zeit: vor(12), wer: 'Hausverwaltung', art: 'hv', text: 'Der Installateur ist beauftragt und meldet sich wegen eines Termins.\nVorgangsnummer der HV: HV-48213', dok: 'd3' },
+          { zeit: vor(11), wer: 'Theo Vorlage (Hausmeisterei)', art: 'hm', text: 'Nachricht an Aylin gesendet.', dok: 'd4' },
+        ] },
+      { ...basis, id: 'TH-2026-0003', personId: 'p1', titel: 'Licht vor Tür 1/07 flackert',
+        beschreibung: 'Die Deckenlampe vor Tür 1/07 flackert und geht manchmal ganz aus.',
+        ort: 'Gang Stiege', dringlichkeit: 2, kontakt: ['matrix'], status: 'neu',
+        erstellt: vor(1, 3), naechsteAbfrage: vor(1, 3) + 14 * TAG, letzteHvAktion: null,
+        anhaenge: [{ id: 'a2', name: 'lampe-gang.jpg', typ: 'image/svg+xml', groesse: 51000, daten: beispielBild('Beispielfoto: Lampe im Gang', '#45508a'), von: 'Mira Beispiel', zeit: vor(1, 3) }],
+        verlauf: [{ zeit: vor(1, 3), wer: 'Mira Beispiel', art: 'mieter', text: 'Meldung erstellt, 1 Datei angehängt.' }] },
+      { ...basis, id: 'TH-2026-0004', personId: 'p4', titel: 'Tür zum Fahrradkeller schließt nicht',
+        beschreibung: 'Die Tür fällt nicht mehr ins Schloss und steht nachts offen.',
+        ort: 'Fahrradkeller', dringlichkeit: 1, kontakt: ['email', 'telefon'], status: 'neu',
+        erstellt: vor(0, 5), naechsteAbfrage: vor(0, 5) + 14 * TAG, letzteHvAktion: null,
+        verlauf: [{ zeit: vor(0, 5), wer: 'Theo Vorlage', art: 'mieter', text: 'Meldung erstellt.' }] },
+      { ...basis, id: 'TH-2026-0005', personId: 'p3', titel: 'Saunaofen heizt nicht auf',
+        beschreibung: 'Der Ofen bleibt lauwarm, die Kontrolllampe blinkt.',
+        ort: 'Sauna', dringlichkeit: 2, kontakt: ['email'], status: 'erledigt', hvNr: 'HV-47990',
+        erstellt: vor(40), naechsteAbfrage: null, letzteHvAktion: vor(33),
+        verlauf: [
+          { zeit: vor(40), wer: 'Aylin Probe', art: 'mieter', text: 'Meldung erstellt.' },
+          { zeit: vor(39), wer: 'Jonas Muster (Hausmeisterei)', art: 'hm', text: 'Per Email an die Hausverwaltung gemeldet.' },
+          { zeit: vor(33), wer: 'Hausverwaltung', art: 'hv', text: 'Elektriker kommt am Donnerstag.\nVorgangsnummer der HV: HV-47990' },
+          { zeit: vor(30), wer: 'Aylin Probe', art: 'mieter', text: 'Als abgeschlossen markiert: Elektriker war da, funktioniert wieder.' },
+        ] },
+    ],
+    hvPost: [
+      { id: 'm1', von: hv, betreff: 'AW: Schadensmeldungen Treibhaus Donaufeld', zeit: vor(0, 2), verarbeitet: false,
+        text: 'Sehr geehrte Hausmeisterei,\n\nvielen Dank für Ihre Meldungen.\n\nZu TH-2026-0001 (Heizung): Wir haben die Firma für Heizungstechnik beauftragt. Der Techniker meldet sich telefonisch bei der Mieterin. Unsere Vorgangsnummer: HV-48377\n\nZu TH-2026-0002 (Wasserhahn): Der Installateur kommt am kommenden Dienstag zwischen 8 und 10 Uhr. Unsere Vorgangsnummer: HV-48213\n\nMit freundlichen Grüßen\nIhre Hausverwaltung' },
+    ],
+  };
+  if (typeof mehrBeispiele === 'function') mehrBeispiele(d); // weitere erfundene Meldungen aus beispiele.js (zusammen 50)
+  return d;
+}
+
+const DB = {
+  d: null,
+  laden() {
+    try { this.d = JSON.parse(localStorage.getItem(SCHLUESSEL)); } catch (e) { this.d = null; }
+    if (!this.d) { this.d = startDaten(); this.speichern(); }
+    if (!this.person('p5')) { this.d.personen.push({ ...KARLSSON }); this.speichern(); }
+    if (typeof mehrBeispiele === 'function' && mehrBeispiele(this.d)) this.speichern();
+  },
+  // gibt false zurück, wenn der Browser-Speicher voll ist (Daten bleiben dann nur bis zum Neuladen)
+  speichern() { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(this.d)); return true; } catch (e) { return false; } },
+  zuruecksetzen() { this.d = startDaten(); this.speichern(); },
+
+  jetzt() { return Date.now() + this.d.zeitVersatz; },
+  zeitVor(tage) { this.d.zeitVersatz += tage * TAG; this.speichern(); },
+
+  person(id) { return this.d.personen.find(p => p.id === id); },
+  // Wer gemeldet hat: Kontaktdaten vom Konto, Name und Türnummer so, wie sie in der Meldung eingetragen wurden
+  // Sind mehrere Mitglieder eines Tops zugeordnet (m.mitIds), stehen alle Namen da.
+  melder(m) {
+    const alle = [m.personId, ...(m.mitIds || [])].map(id => this.person(id)).filter(Boolean);
+    const namen = alle.length > 1 ? { name: this.reihe(alle.map(p => p.name)), vornamen: this.reihe(alle.map(p => p.name.split(' ')[0])) } : {};
+    return { ...alle[0], ...namen, ...(m.name ? { name: m.name, vornamen: '' } : {}), ...(m.tuer ? { tuer: m.tuer } : {}) };
+  },
+  reihe(l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1] : l[0] || ''; },
+  gehoertZu(m, personId) { return m.personId === personId || (m.mitIds || []).includes(personId); },
+  // Türnummer zum Namen aus der Kontaktliste; nur wenn der Anfang des Namens eindeutig ist
+  tuerZuName(text) {
+    const t = String(text).trim().toLowerCase(); if (t.length < 2) return '';
+    const treffer = this.d.personen.filter(p => p.name.toLowerCase().startsWith(t));
+    return treffer.length === 1 ? treffer[0].tuer : '';
+  },
+  vorname(p) { return p.vornamen || p.name.split(' ')[0]; },
+  meldung(id) { return this.d.meldungen.find(m => m.id === id); },
+  meldungenVon(personId) { return this.d.meldungen.filter(m => this.gehoertZu(m, personId)); },
+  dokument(id) { return this.d.dokumente.find(x => x.id === id); },
+  anhang(id) { for (const m of this.d.meldungen) { const a = m.anhaenge.find(x => x.id === id); if (a) return a; } return (this.d.extraAnhaenge || []).find(x => x.id === id); },
+
+  neuesDokument(dok) {
+    const id = 'd' + this.d.dokZaehler++;
+    this.d.dokumente.push({ id, zeit: this.jetzt(), anhaenge: [], ...dok });
+    return id;
+  },
+  eintrag(m, wer, art, text, dok) { m.verlauf.push({ zeit: this.jetzt(), wer, art, text, ...(dok ? { dok } : {}) }); },
+
+  // Liest die Mängelliste aus altbestand.js ein: ein Mangel = eine Meldung, zugeordnet allen Mitgliedern des Tops
+  altbestandEinlesen() {
+    if (typeof ALTBESTAND === 'undefined' || this.d.altbestand) return 0;
+    const jetzt = this.jetzt(), A = ALTBESTAND;
+    const kurz = t => { const k = t.replace(/^(Status Quo )?[0-9]{1,2}[.][0-9]{1,2}[.]?([0-9]{4})?[.:]? */, '').replace(/[.:>, -]+$/, ''); return k.length > 70 ? k.slice(0, 68).replace(/ [^ ]*$/, '') + ' …' : k; };
+    if (!this.person('aghaus')) this.d.personen.push({ id: 'aghaus', name: 'AG Haus (Mängelliste)', tuer: '–', email: '', tel: '', matrix: '', hausmeisterei: false, echt: true });
+    for (const [top, namen] of Object.entries(A.haushalte)) namen.forEach((name, i) => { if (!this.person(`t${top}-${i}`)) this.d.personen.push({ id: `t${top}-${i}`, name, tuer: top, email: '', tel: '', matrix: '', hausmeisterei: false, echt: true, ...((A.kontakte || {})[name] || {}) }); });
+    let n = 0;
+    for (const e of A.maengel) if (!e.wie) e.m.forEach((roh, i) => {
+      const erledigt = roh.startsWith('[E] '), gelb = roh.startsWith('[G] '), text = erledigt || gelb ? roh.slice(4) : roh;
+      const namen = e.top ? A.haushalte[e.top] : [], ids = namen.map((x, j) => `t${e.top}-${j}`);
+      let vermerk = `Aus der ${A.quelle.replace('.xlsx', '')} übernommen (Zeile ${e.z}, Mangel ${i + 1}).`;
+      if (namen.length > 1) vermerk += ` Top ${e.top} wird von ${this.reihe(namen)} bewohnt; die Meldung ist ${namen.length === 2 ? 'beiden' : 'allen ' + namen.length} zugeordnet.`;
+      if (e.top && !namen.length) vermerk += ` Für Top ${e.top} steht kein erwachsenes Mitglied in der Wohnungsliste; die Meldung ist noch niemandem zugeordnet.`;
+      if (gelb) vermerk += ' In der Liste gelb markiert, deshalb als dringend übernommen.';
+      if (erledigt) vermerk += ' In der Liste als erledigt gekennzeichnet.';
+      const m = {
+        id: 'TH-' + new Date(jetzt).getFullYear() + '-' + String(this.d.zaehler++).padStart(4, '0'),
+        personId: ids[0] || 'aghaus', mitIds: ids.slice(1), name: e.top && !namen.length ? `Top ${e.top} (niemand zugeordnet)` : '', tuer: e.top ? String(e.top) : '',
+        titel: kurz(text), beschreibung: text, ort: e.top ? 'Wohnung' : e.ort, dringlichkeit: gelb ? 1 : 2, kontakt: ['email'],
+        status: erledigt ? 'erledigt' : 'neu', hvNr: '', erstellt: jetzt, abfrageTage: 14, naechsteAbfrage: erledigt ? null : jetzt + 14 * TAG, abfrageGesendetFuer: null,
+        hvErinnerungTage: 7, hvErinnerungPause: false, letzteHvAktion: null, anhaenge: [], verlauf: [], vermerk, quelle: 'maengelliste',
+      };
+      if (i === 0) for (const x of A.maengel) if (x.wie === e.z) this.doppeltAnhaengen(m, x);
+      this.eintrag(m, 'Übernahme aus der Mängelliste', 'system', m.vermerk);
+      this.d.meldungen.push(m); n++;
+    });
+    this.d.altbestand = true; this.speichern();
+    return n;
+  },
+  // Trägt nach, was in altbestand.js nach dem Einlesen ergänzt wurde: neue Mitglieder, Kontaktdaten,
+  // und ordnet Meldungen zu, die bisher niemandem gehörten. Läuft bei jedem Laden, ändert nur bei Bedarf.
+  altbestandNachtragen() {
+    if (typeof ALTBESTAND === 'undefined' || !this.d.altbestand) return;
+    const A = ALTBESTAND; let neu = false;
+    for (const [top, namen] of Object.entries(A.haushalte)) namen.forEach((name, i) => {
+      const id = `t${top}-${i}`, k = (A.kontakte || {})[name] || {};
+      let p = this.person(id);
+      if (!p) { p = { id, name, tuer: top, email: '', tel: '', matrix: '', hausmeisterei: false, echt: true }; this.d.personen.push(p); neu = true; }
+      for (const f of ['tel', 'email']) if (k[f] && p[f] !== k[f]) { p[f] = k[f]; neu = true; }
+    });
+    for (const m of this.d.meldungen) {
+      const namen = m.quelle === 'maengelliste' && m.personId === 'aghaus' && m.tuer ? A.haushalte[m.tuer] || [] : [];
+      if (!namen.length) continue;
+      const ids = namen.map((x, j) => `t${m.tuer}-${j}`), satz = `Nachträglich ${this.reihe(namen)} zugeordnet (Top ${m.tuer}).`;
+      m.personId = ids[0]; m.mitIds = ids.slice(1); m.name = '';
+      m.vermerk = m.vermerk.replace(/ Für Top [0-9]+ steht kein erwachsenes Mitglied[^.]*[.]/, '') + ' ' + satz;
+      this.eintrag(m, 'Übernahme aus der Mängelliste', 'system', satz);
+      neu = true;
+    }
+    // Doppelte Zeilen der Liste (wie: …), die schon als eigene Meldung eingelesen wurden, zusammenlegen
+    const ausZeile = z => this.d.meldungen.find(m => m.quelle === 'maengelliste' && m.vermerk.includes(`(Zeile ${z}, Mangel 1)`));
+    for (const x of A.maengel) if (x.wie) {
+      const alt = ausZeile(x.z), haupt = ausZeile(x.wie);
+      if (!alt || !haupt) continue;
+      const satz = this.doppeltAnhaengen(haupt, x) + ` Die Meldung ${alt.id} ist darin aufgegangen.`;
+      this.eintrag(haupt, 'Übernahme aus der Mängelliste', 'system', satz);
+      this.d.meldungen = this.d.meldungen.filter(m => m !== alt);
+      neu = true;
+    }
+    if (neu) this.speichern();
+  },
+  // hängt den Text einer doppelten Listenzeile an die Meldung an und gibt den Vermerk-Satz zurück
+  doppeltAnhaengen(m, x) {
+    const texte = x.m.map(t => t.startsWith('[E] ') || t.startsWith('[G] ') ? t.slice(4) : t);
+    const satz = `Zeile ${x.z} der Liste betrifft denselben Mangel und ist hier mit eingetragen.`;
+    m.beschreibung += `\n\nZweiter Eintrag in der Mängelliste (Zeile ${x.z}): ${texte.join(' · ')}`;
+    m.vermerk += ' ' + satz;
+    return satz;
+  },
+
+  neueMeldung(person, f, anhaenge) {
+    const jetzt = this.jetzt();
+    const id = 'TH-' + new Date(jetzt).getFullYear() + '-' + String(this.d.zaehler++).padStart(4, '0');
+    const m = {
+      id, personId: person.id, name: (f.name || '').trim(), tuer: (f.tuer || '').trim(), titel: f.titel, beschreibung: f.beschreibung, ort: f.ort,
+      dringlichkeit: Number(f.dringlichkeit), kontakt: f.kontakt, status: 'neu', hvNr: '',
+      erstellt: jetzt, abfrageTage: 14, naechsteAbfrage: jetzt + 14 * TAG, abfrageGesendetFuer: null,
+      hvErinnerungTage: 7, hvErinnerungPause: false, letzteHvAktion: null, anhaenge: anhaenge || [], verlauf: [],
+    };
+    this.eintrag(m, m.name || person.name, 'mieter', 'Meldung erstellt' + (m.anhaenge.length ? `, ${m.anhaenge.length} ${m.anhaenge.length === 1 ? 'Datei' : 'Dateien'} angehängt.` : '.'));
+    this.d.meldungen.push(m);
+    this.speichern();
+    return m;
+  },
+
+  // Abfragen an MieterInnen: fällig, wenn offen und Termin erreicht
+  faelligeAbfragen(personId) {
+    return this.meldungenVon(personId).filter(m => m.status !== 'erledigt' && m.naechsteAbfrage && m.naechsteAbfrage <= this.jetzt());
+  },
+  // Verschickt (im Prototyp: speichert) für jede fällige Abfrage genau eine Email an die MieterIn
+  verschickeAbfragen() {
+    let n = 0;
+    for (const m of this.d.meldungen) {
+      if (m.status === 'erledigt' || !m.naechsteAbfrage || m.naechsteAbfrage > this.jetzt() || m.abfrageGesendetFuer === m.naechsteAbfrage) continue;
+      const p = this.melder(m), link = 'https://wir.treibhausdonaufeld.at/apps/meldungen/#/' + m.id;
+      const dok = this.neuesDokument({ art: 'email', von: this.d.einstellungen.absender, an: p.email, betreff: `Ist das Problem gelöst? ${m.id}: ${m.titel}`,
+        text: `Hallo ${this.vorname(p)},\n\nam ${new Date(m.erstellt).toLocaleDateString('de-AT')} hast Du uns gemeldet: „${m.titel}“ (Ticket ${m.id}).\n\nIst das Problem inzwischen gelöst?\n\nJa, erledigt: ${link}/ja\nNein, noch offen: ${link}/nein\n\nAuf der Seite kannst Du uns auch noch etwas mitgeben.\n\nLiebe Grüße\nDeine Hausmeisterei` });
+      this.eintrag(m, 'Meldesystem', 'system', `Nachfrage per Email an ${this.vorname(p)} gesendet.`, dok);
+      m.abfrageGesendetFuer = m.naechsteAbfrage; n++;
+    }
+    if (n) this.speichern();
+  },
+  // Erinnerungen für die Hausmeisterei: gemeldet, aber seit X Tagen nichts von der HV
+  faelligeHvErinnerungen() {
+    return this.d.meldungen.filter(m => m.status === 'gemeldet' && !m.hvErinnerungPause
+      && m.letzteHvAktion && m.letzteHvAktion + m.hvErinnerungTage * TAG <= this.jetzt());
+  },
+};
+DB.laden();
