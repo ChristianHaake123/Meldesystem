@@ -61,24 +61,88 @@ const KI = {
   },
 
   // Zusammenfassung des Verlaufs mit aktuellem Stand, als Bausteine für das Blatt in der App.
-  // v = 0 kurz, 1 ausführlich. Im Prototyp aus den Daten gebaut; in der echten App liefert das Sprachmodell dieselben Bausteine.
+  // Sie nimmt Bezug auf den Inhalt der Emails und Nachrichten, auf Reaktionen darauf und auf Gesprächsprotokolle
+  // und zieht daraus eine Quintessenz. v = 0 kurz, 1 ausführlich.
+  // Im Prototyp aus den Daten gebaut; in der echten App liefert das Sprachmodell dieselben Bausteine.
+
+  // Kern eines Email- oder Nachrichtentexts: ohne Anrede, Gruß, Ticketblock und Verwaltungszeilen
+  kern(text, max = 230) {
+    const raus = /^(Sehr geehrte|Hallo|Liebe[rs]? |Guten |Ticket |Betrifft:|Ort:|Dringlichkeit:|Gemeldet am:|Ansprechperson|Kontakt:|Meldung \d+ von|─|Ja, erledigt:|Nein, noch offen:|Bitte geben Sie in Ihrer Antwort|Auf der Seite kannst Du)/;
+    const ende = /^(Mit freundlichen|Vielen Dank|Liebe Grüße|Freundliche Grüße|Beste Grüße|Ihre Hausverwaltung|Deine Hausmeisterei)/;
+    const zeilen = [];
+    for (const z of String(text || '').split('\n').map(x => x.trim())) { if (!z) continue; if (ende.test(z)) break; if (!raus.test(z)) zeilen.push(z.replace(/\s*(Unsere\s+)?Vorgangsnummer( der HV)?\s*:\s*\S+\.?/i, '').replace(/^📞 Gespräch mit [^:]*:\s*/, '').trim()); }
+    let s = zeilen.filter(Boolean).join(' ').replace(/\s+/g, ' ').replace(/^zu TH-\d{4}-\d{4}\s*(\([^)]*\))?\s*:\s*/i, '').trim();
+    s = s.charAt(0).toUpperCase() + s.slice(1);
+    if (s.length > max) { const kurz = s.slice(0, max), punkt = kurz.lastIndexOf('. '); s = punkt > 80 ? kurz.slice(0, punkt + 1) : kurz.replace(/ [^ ]*$/, '') + ' …'; }
+    return s;
+  },
   zusDaten(m, v) {
-    const p = DB.melder(m), jetzt = DB.jetzt(), kurzTag = t => new Date(t).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit' });
-    const lauf = m.verlauf.slice().sort((a, b) => a.zeit - b.zeit), offen = m.status !== 'erledigt';
+    const p = DB.melder(m), jetzt = DB.jetzt(), offen = m.status !== 'erledigt', vor = DB.vorname(p);
+    const kurzTag = t => new Date(t).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit' });
+    const tageSeit = (a, b = jetzt) => Math.max(0, Math.round((b - a) / TAG)), nachTagen = n => n === 0 ? 'am selben Tag' : n === 1 ? 'nach 1 Tag' : `nach ${n} Tagen`;
+    const lauf = m.verlauf.slice().sort((a, b) => a.zeit - b.zeit);
     const eine = s => String(s).split('\n').map(z => z.trim()).filter(Boolean);
-    const wichtig = v ? lauf : lauf.filter(e => e.art !== 'system').slice(-4);
-    const hv = lauf.filter(e => e.art === 'hv').pop(), massnahmen = (m.massnahmen || []).filter(x => !x.erledigt);
-    const tageHv = m.letzteHvAktion ? Math.floor((jetzt - m.letzteHvAktion) / TAG) : null;
+    const inhalt = e => { const dok = e.dok && DB.dokument(e.dok); return this.kern(dok ? dok.text : e.text) || this.kern(e.text) || eine(e.text)[0] || ''; };
+    const anHv = e => e.art === 'hm' && /an die Hausverwaltung (gemeldet|gesendet)/.test(e.text), anMelder = e => e.art === 'hm' && /^Nachricht an /.test(e.text);
+    const nachfrage = e => e.art === 'system' && /^Nachfrage per Email/.test(e.text), gespraech = e => /^📞/.test(e.text), massnahme = e => /^🧰/.test(e.text);
+
+    // Fäden: jede Nachricht, jedes Gespräch, jeweils mit der Reaktion darauf
+    const faeden = [], verbraucht = new Set();
+    lauf.forEach((e, i) => {
+      if (verbraucht.has(i)) return;
+      const danach = (passt, stopp) => { for (let j = i + 1; j < lauf.length; j++) { if (stopp(lauf[j])) return -1; if (!verbraucht.has(j) && passt(lauf[j])) return j; } return -1; };
+      const f = { tag: kurzTag(e.zeit), zeit: e.zeit, art: e.art };
+      if (anHv(e)) {
+        const erste = !lauf.slice(0, i).some(anHv), dok = e.dok && DB.dokument(e.dok);
+        f.titel = `${e.wer.replace(' (Hausmeisterei)', '')} an die Hausverwaltung`; f.art = 'raus';
+        const ausDok = dok ? this.kern(dok.text) : ''; f.inhalt = (ausDok && !/:$/.test(ausDok) && ausDok) || (erste ? `Schaden gemeldet: ${this.kern(m.beschreibung, 160)}` : /Nachfrage/.test(e.text) ? 'Nach dem Stand gefragt.' : eine(e.text)[0]);
+        const j = danach(x => x.art === 'hv', anHv);
+        if (j >= 0) { verbraucht.add(j); const r = lauf[j]; f.reaktion = { titel: `Hausverwaltung antwortet ${nachTagen(tageSeit(e.zeit, r.zeit))} (${kurzTag(r.zeit)})`, inhalt: inhalt(r) }; f.antwortTage = tageSeit(e.zeit, r.zeit); }
+        else if (offen) f.wartet = `Noch keine Reaktion der Hausverwaltung, seit ${tageSeit(e.zeit)} Tagen.`;
+        f.hv = true;
+      } else if (e.art === 'hv') { f.titel = gespraech(e) ? 'Gespräch mit der Hausverwaltung' : 'Hausverwaltung meldet sich'; f.inhalt = gespraech(e) ? eine(e.text).slice(1).filter(z => !/^Vorgangsnummer/.test(z)).join(' ') || inhalt(e) : inhalt(e); f.hvRein = true; if (gespraech(e)) { f.art = 'tel'; f.zeitTel = e.zeit; } }
+      else if (anMelder(e) || nachfrage(e)) {
+        f.titel = nachfrage(e) ? `Automatische Nachfrage an ${vor}` : `${e.wer.replace(' (Hausmeisterei)', '')} an ${e.text.replace(/^Nachricht an /, '').split(' ')[0]}`; f.art = 'raus';
+        f.inhalt = nachfrage(e) ? 'Ist das Problem inzwischen gelöst?' : inhalt(e);
+        const j = danach(x => x.art === 'mieter', x => anMelder(x) || nachfrage(x));
+        if (j >= 0) { verbraucht.add(j); const r = lauf[j]; f.reaktion = { titel: `${r.wer.split(' ')[0]} antwortet ${nachTagen(tageSeit(e.zeit, r.zeit))} (${kurzTag(r.zeit)})`, inhalt: inhalt(r) }; }
+        else if (offen && nachfrage(e)) f.wartet = `Noch keine Antwort von ${vor}.`;
+      } else if (gespraech(e)) { f.titel = eine(e.text)[0].replace(/^📞\s*/, '').replace(/:$/, ''); f.inhalt = eine(e.text).slice(1).join(' ') || inhalt(e); f.art = 'tel'; f.zeitTel = e.zeit; }
+      else if (massnahme(e)) { f.titel = 'Hausmeisterei übernimmt'; f.inhalt = eine(e.text).join(' ').replace(/^🧰\s*/, ''); f.art = 'hm'; }
+      else if (e.art === 'mieter' && !/^Meldung erstellt/.test(e.text)) { f.titel = `${e.wer.split(' ')[0]} meldet sich`; f.inhalt = inhalt(e); }
+      else return;
+      faeden.push(f);
+    });
+
+    // Quintessenz
+    const hvRaus = faeden.filter(f => f.hv), hvAntw = hvRaus.filter(f => f.reaktion), letzteHv = [...faeden].reverse().find(f => (f.hv && f.reaktion) || f.hvRein);
+    const letzteMelder = [...lauf].reverse().find(e => e.art === 'mieter' && !/^Meldung erstellt/.test(e.text));
+    const massnahmen = (m.massnahmen || []).filter(x => !x.erledigt), tageHv = m.letzteHvAktion ? tageSeit(m.letzteHvAktion) : null;
+    const saetze = [`${p.name} hat am ${kurzTag(m.erstellt)} gemeldet (${this.ort(m)}): ${this.kern(m.beschreibung, 170)}`];
+    if (!hvRaus.length && !letzteHv) saetze.push('Die Hausverwaltung weiß davon bisher nichts.');
+    else {
+      const schnitt = hvAntw.length ? Math.round(hvAntw.reduce((s, f) => s + f.antwortTage, 0) / hvAntw.length) : null;
+      saetze.push(`Die Hausverwaltung ist ${hvRaus.length ? 'seit ' + kurzTag(hvRaus[0].zeit) : ''} informiert${hvRaus.length > 1 ? `, wir haben ${hvRaus.length}-mal geschrieben` : ''}${hvAntw.length ? ` und sie hat ${hvAntw.length === 1 ? 'einmal' : hvAntw.length + '-mal'} geantwortet${schnitt !== null ? ' (' + (hvAntw.length > 1 ? 'im Schnitt ' : '') + nachTagen(schnitt) + ')' : ''}` : letzteHv ? '' : ', hat aber noch nicht reagiert'}.`.replace('ist  informiert', 'ist informiert'));
+      if (letzteHv) saetze.push(`Ihre letzte Auskunft: ${this.satz(letzteHv.reaktion ? letzteHv.reaktion.inhalt : letzteHv.inhalt)}`);
+    }
+    const tel = [...faeden].reverse().find(f => f.zeitTel), telNeu = tel && offen && (!m.letzteHvAktion || tel.zeitTel >= m.letzteHvAktion) && tageSeit(tel.zeitTel) <= 10;
+    if (tel) saetze.push(`Telefonat am ${tel.tag} (${tel.titel.replace(/^Gespräch mit (der )?/, '').replace(/\s*\(Tel\.[^)]*\)/, '')}): ${this.satz(tel.inhalt)}`);
+    if (letzteMelder) saetze.push(`${letzteMelder.wer.split(' ')[0]} schrieb zuletzt am ${kurzTag(letzteMelder.zeit)}: ${this.satz(inhalt(letzteMelder))}`);
+    saetze.push(!offen ? 'Die Sache ist erledigt.' : massnahmen.length ? 'Die Hausmeisterei kümmert sich jetzt selbst darum.' : telNeu ? `Der letzte Stand stammt aus dem Telefonat vom ${tel.tag.slice(0, -1)}.` : m.status === 'neu' ? 'Es liegt im Moment bei der Hausmeisterei: Die Meldung ist noch nicht weitergegeben.' : tageHv !== null && tageHv > 7 ? `Es hängt an der Hausverwaltung: seit ${tageHv} Tagen keine Nachricht.` : 'Es liegt im Moment bei der Hausverwaltung.');
+
     let naechst;
-    if (!offen) naechst = 'Die Meldung ist abgeschlossen, es ist nichts mehr zu tun.';
-    else if (massnahmen.length) naechst = `Die Hausmeisterei erledigt es selbst: ${massnahmen.map(x => x.wer + (x.was ? ' (' + x.was + ')' : '') + (x.bis ? ', bis ' + new Date(x.bis).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '')).join('; ')}.`;
-    else if (m.status === 'neu') naechst = 'Die Meldung ist noch nicht an die Hausverwaltung gegangen. Nächster Schritt: melden oder selbst erledigen.';
-    else if (hv) naechst = `Letzte Auskunft der Hausverwaltung vom ${kurzTag(hv.zeit)}: ${this.satz(eine(hv.text).filter(z => !/^Vorgangsnummer/.test(z)).join(' ').replace(/^📞 Gespräch mit der Hausverwaltung[^:]*:\s*/, ''))}${tageHv > 7 ? ` Seither ${tageHv} Tage ohne weitere Nachricht, Nachfragen ist sinnvoll.` : ''}`;
-    else naechst = `An die Hausverwaltung gemeldet, bisher keine Antwort${tageHv ? ` (seit ${tageHv} Tagen)` : ''}. Nächster Schritt: nachfragen.`;
+    if (!offen) naechst = 'Nichts mehr zu tun.';
+    else if (massnahmen.length) naechst = `${massnahmen.map(x => x.wer + (x.was ? ': ' + x.was : ' kümmert sich') + (x.bis ? ', bis ' + new Date(x.bis).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '')).join('; ')}. Danach als erledigt abhaken und ${vor} Bescheid geben.`;
+    else if (telNeu) naechst = `Abwarten, was am Telefon vereinbart wurde: ${this.satz(tel.inhalt)} Danach prüfen, ob es erledigt ist, und ${vor} Bescheid geben.`;
+    else if (m.status === 'neu') naechst = 'An die Hausverwaltung melden oder selbst erledigen („Hausmeister machen das“).';
+    else if (tageHv !== null && tageHv > 7) naechst = `Bei der Hausverwaltung nachfragen${m.hvNr ? ' (deren Nummer: ' + m.hvNr + ')' : ''} und um einen Termin bitten. ${vor} über den Stand informieren.`;
+    else naechst = `Auf die Hausverwaltung warten${m.hvNr ? ' (deren Nummer: ' + m.hvNr + ')' : ''}; ohne Nachricht in einigen Tagen nachfragen.`;
+
     return {
-      titel: m.titel, gesamt: lauf.length, naechst, worum: v ? this.satz(m.beschreibung) : '',
+      titel: m.titel, quintessenz: saetze.join('\n'), naechst, worum: v ? this.satz(m.beschreibung) : '',
       fakten: [['📍', 'Ort', this.ort(m)], ['👤', 'Gemeldet von', `${p.name} am ${this.tag(m.erstellt)}`], ['📞', 'Ansprechperson', DB.ansprechText(m)], m.hvNr ? ['🏢', 'Nummer der Hausverwaltung', m.hvNr] : null].filter(Boolean),
-      eintraege: wichtig.map(e => { const z = eine(e.text); return { art: e.art, tag: kurzTag(e.zeit), text: (v ? z.join(' ') : z[0]) + (e.art === 'hv' && !/Hausverwaltung/.test(z[0]) ? ' (Hausverwaltung)' : '') }; }),
+      faeden: v ? faeden : faeden.slice(-4), faedenGesamt: faeden.length,
+      eintraege: v ? lauf.map(e => { const z = eine(e.text); return { art: e.art, tag: kurzTag(e.zeit), text: z.join(' ') }; }) : [], gesamt: lauf.length,
     };
   },
 

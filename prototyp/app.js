@@ -425,22 +425,33 @@ function zusZeigen(form) {
 // Das Blatt: die Zusammenfassung als gestaltete Übersicht. Alle Texte darin lassen sich direkt anklicken und ändern.
 function zusBlatt(m, variante) {
   const d = KI.zusDaten(m, variante), offen = m.status !== 'erledigt', feld = 'contenteditable="plaintext-only" spellcheck="false"';
+  const kreuz = '<button type="button" class="kartenkreuz" data-a="zbweg" aria-label="Aus der Zusammenfassung nehmen" title="Aus der Zusammenfassung nehmen">✕</button>';
   return `<div class="zb-kopf ${offen ? 'd' + m.dringlichkeit + '-ton' : 'ok-ton'}"><div class="ticket-icon gross">${ORT_ICON[m.ort] || '📍'}</div>
       <div class="zb-kopftext"><div class="zb-titel" ${feld}>${esc(d.titel)}</div>
         <div class="row"><span class="pill nr-pill">${m.id}</span>${pillS(m.status)}${offen ? pillD(m.dringlichkeit) : ''}<span class="hint">Stand am ${datum(DB.jetzt())}</span></div></div></div>
+    <div class="zb-quint"><span class="zb-icon">💡</span><div><h4>Quintessenz</h4><div class="zb-quint-text" ${feld}>${esc(d.quintessenz)}</div></div></div>
     <div class="zb-fakten">${d.fakten.map(([icon, name, wert]) => `<div class="zb-fakt"><span class="zb-icon">${icon}</span><div><small>${esc(name)}</small><div class="zb-wert" ${feld}>${esc(wert)}</div></div></div>`).join('')}</div>
     ${d.worum ? `<div class="zb-block"><h4>Worum es geht</h4><div class="zb-worum" ${feld}>${esc(d.worum)}</div></div>` : ''}
-    <div class="zb-block"><h4>${variante ? 'Verlauf' : 'Das Wichtigste'} <span class="hint">${d.eintraege.length} von ${d.gesamt} Einträgen</span></h4>
-      <ul class="zb-lauf">${d.eintraege.map(e => `<li class="${e.art}"><span class="zb-tag">${esc(e.tag)}</span><span class="zb-text" ${feld}>${esc(e.text)}</span><button type="button" class="kartenkreuz" data-a="zbweg" aria-label="Eintrag entfernen" title="Aus der Zusammenfassung nehmen">✕</button></li>`).join('')}</ul></div>
-    <div class="zb-naechst"><span class="zb-icon">➡️</span><div><h4>Aktueller Stand und nächster Schritt</h4><div class="zb-naechst-text" ${feld}>${esc(d.naechst)}</div></div></div>`;
+    ${d.faeden.length ? `<div class="zb-block"><h4>Was geschrieben und besprochen wurde <span class="hint">${d.faeden.length} von ${d.faedenGesamt}</span></h4>
+      <div class="zb-faeden">${d.faeden.map(f => `<div class="zb-faden ${f.art}"><div class="zb-fadenkopf"><span class="zb-tag">${esc(f.tag)}</span><strong class="zb-wer">${esc(f.titel)}</strong>${kreuz}</div>
+        <div class="zb-inhalt" ${feld}>${esc(f.inhalt)}</div>
+        <div class="zb-reaktion ${f.reaktion ? 'da' : f.wartet ? 'offen' : 'keine'}"><span class="zb-pfeil">${f.reaktion ? '↳' : f.wartet ? '⏳' : ''}</span><span class="zb-rtext" ${feld}>${esc(f.reaktion ? `${f.reaktion.titel}: ${f.reaktion.inhalt}` : f.wartet || '')}</span></div></div>`).join('')}</div></div>` : ''}
+    ${variante ? `<div class="zb-block"><h4>Alle Einträge <span class="hint">${d.eintraege.length}</span></h4>
+      <ul class="zb-lauf">${d.eintraege.map(e => `<li class="${e.art}"><span class="zb-tag">${esc(e.tag)}</span><span class="zb-text" ${feld}>${esc(e.text)}</span>${kreuz}</li>`).join('')}</ul></div>` : ''}
+    <div class="zb-naechst"><span class="zb-icon">➡️</span><div><h4>Nächster Schritt</h4><div class="zb-naechst-text" ${feld}>${esc(d.naechst)}</div></div></div>`;
 }
 // Text der Zusammenfassung, so wie sie gerade im Blatt steht (für Kopieren, Textdatei und Weiterleiten)
 function zusText(form) {
   const b = form.querySelector('.zus-blatt'), m = DB.meldung(form.dataset.id), q = (s, w = b) => { const e = w.querySelector(s); return e ? e.innerText.replace(/\s+\n/g, '\n').trim() : ''; };
   const worum = q('.zb-worum'), lauf = [...b.querySelectorAll('.zb-lauf li')].map(li => `– ${q('.zb-tag', li)}: ${q('.zb-text', li)}`);
+  const faeden = [...b.querySelectorAll('.zb-faden')].map(f => { const r = q('.zb-rtext', f); return `${q('.zb-tag', f)} · ${q('.zb-wer', f)}\n  ${q('.zb-inhalt', f)}${r ? '\n  → ' + r : ''}`; });
   return [`Zusammenfassung ${m.id}: ${q('.zb-titel')}`, `Stand am ${datum(DB.jetzt())}: ${STATUS[m.status]}${m.status !== 'erledigt' ? ' · Dringlichkeit: ' + DRINGLICHKEIT[m.dringlichkeit].lang : ''}`, '',
+    'Quintessenz:', q('.zb-quint-text'), '',
     ...[...b.querySelectorAll('.zb-fakt')].map(f => `${q('small', f)}: ${q('.zb-wert', f)}`), '',
-    ...(worum ? ['Worum es geht:', worum, ''] : []), 'Verlauf:', ...lauf, '', 'Aktueller Stand und nächster Schritt:', q('.zb-naechst-text')].join('\n');
+    ...(worum ? ['Worum es geht:', worum, ''] : []),
+    ...(faeden.length ? ['Was geschrieben und besprochen wurde:', ...faeden.flatMap(x => [x, '']),] : []),
+    ...(lauf.length ? ['Alle Einträge:', ...lauf, ''] : []),
+    'Nächster Schritt:', q('.zb-naechst-text')].join('\n');
 }
 function oeffneZus(id) {
   const m = DB.meldung(id), form = $('#zus-form');
@@ -781,7 +792,7 @@ document.addEventListener('click', ev => {
     setTimeout(() => { if (!el.isConnected) return; const n = (Number(fm.dataset.variante) + 1) % 2; fm.dataset.variante = n; fm.querySelector('.zus-blatt').innerHTML = zusBlatt(DB.meldung(fm.dataset.id), n); fm.querySelector('.zus-blatt').classList.remove('frisch'); void fm.offsetWidth; fm.querySelector('.zus-blatt').classList.add('frisch'); el.disabled = false; el.textContent = n ? '✨ Kürzer' : '✨ Ausführlicher'; info.textContent = (n ? 'ausführlich' : 'kurz') + ' · simuliert'; }, 700);
   }
   else if (a === 'zuskopie') { const text = zusText(el.closest('form')), ok = () => toast('Zusammenfassung kopiert'); if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, () => toast('Kopieren nicht möglich')); else { const x = document.createElement('textarea'); x.value = text; el.closest('dialog').append(x); x.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('Kopieren nicht möglich'); } x.remove(); } }
-  else if (a === 'zbweg') el.closest('li').remove();
+  else if (a === 'zbweg') el.closest('li, .zb-faden').remove();
   else if (a === 'zustxt') { const fm = el.closest('form'), l = document.createElement('a'); l.href = URL.createObjectURL(new Blob(['\ufeff' + zusText(fm).replace(/\n/g, '\r\n')], { type: 'text/plain;charset=utf-8' })); l.download = `Zusammenfassung-${fm.dataset.id}.txt`; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000); toast('Als Textdatei gespeichert'); }
   else if (a === 'zuspdf') {
     const fm = el.closest('form'); let b = $('#druckbereich'); if (!b) { b = document.createElement('div'); b.id = 'druckbereich'; document.body.append(b); }
