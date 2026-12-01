@@ -754,7 +754,8 @@ function zeichne() {
   DB.verschickePrio(Object.fromEntries([1, 2, 3].map(n => [n, DRINGLICHKEIT[n].lang])));
   zeichneNav();
   const ansichten = { meine: ansichtMeine, neu: ansichtNeu, meldung: ansichtMeldung, dokument: ansichtDokument, alle: ansichtAlle, hvmelden: ansichtHvMelden, posteingang: ansichtPosteingang, erinnerungen: ansichtErinnerungen, bereich: ansichtBereich, raumteams: ansichtRaumteams, gewerke: ansichtGewerke };
-  $('#content').innerHTML = (ansichten[S.ansicht] || ansichtMeine)();
+  try { $('#content').innerHTML = (ansichten[S.ansicht] || ansichtMeine)(); }
+  catch (e) { console.error(e); $('#content').innerHTML = '<div class="empty"><div class="empty-icon">🔄</div><strong>Die Seite ist nicht auf dem neuesten Stand.</strong><br>Bitte einmal mit Strg+F5 neu laden.<br><span class="hint">' + esc(e.message) + '</span></div>'; }
   markiereAuswahl(); wachseAlle(true);
 }
 
