@@ -60,6 +60,19 @@ const KI = {
     return `Sehr geehrte Damen und Herren,\n\nzu unserer Meldung ${nr} „${m.titel}“ (${this.ort(m)}) ${v === 1 ? 'möchten wir uns noch einmal melden' : 'melden wir uns erneut'}.${bezug}\n\n${stand}\n\nAnsprechperson für Termine: ${this.kontakt(m)}\n\n${bitte}\n\n${this.gruss(a, v)}`;
   },
 
+  // Nachricht „Hausmeister machen das“ an meldende Person und Ansprechpartner; {Vorname} wird beim Senden eingesetzt
+  toeneMassnahme: ['sachlich und kurz', 'freundlich und ausführlich', 'mit Bitte um Rückmeldung'],
+  massnahme(a, v) {
+    const m = a.meldungen[0], ich = a.absender.split(' ')[0], wer = a.wer === a.absender ? 'ich' : (a.hm === false ? a.wer : a.wer.split(' ')[0] + ' von der Hausmeisterei');
+    const tut = a.wer === a.absender ? ['kümmere mich', 'kümmere mich'] : ['kümmert sich', 'kümmert sich'];
+    const bis = a.bis ? ` bis ${a.bis}` : '', was = a.was ? ` Geplant: ${this.satz(a.was)}` : '';
+    const kern = [
+      `zur Meldung ${m.id} („${m.titel}“): ${wer.charAt(0).toUpperCase() + wer.slice(1)} ${tut[0]} selbst darum${bis}.${was}`,
+      `gute Nachricht zur Meldung ${m.id} („${m.titel}“): Dafür müssen wir nicht auf die Hausverwaltung warten. ${wer.charAt(0).toUpperCase() + wer.slice(1)} ${tut[1]} selbst darum${bis}.${was} Sobald es erledigt ist, steht es in der Meldung.`,
+      `zur Meldung ${m.id} („${m.titel}“): ${wer.charAt(0).toUpperCase() + wer.slice(1)} ${tut[0]} selbst darum${bis}.${was} Passt das für Dich? Wenn etwas dagegen spricht oder wir vorher etwas wissen sollten, schreib uns bitte kurz über die Meldung.`][v % 3];
+    return `Hallo {Vorname},\n\n${kern}\n\nLiebe Grüße\n${ich} (Hausmeisterei)`;
+  },
+
   mieter(a, v) {
     const m = a.meldungen[0], p = DB.melder(m), vor = DB.vorname(p), hv = this.letzteHv(m);
     const ich = a.absender.split(' ')[0];
