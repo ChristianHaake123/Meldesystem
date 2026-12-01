@@ -79,7 +79,7 @@ Alle Interaktionen werden mit Datum und Uhrzeit im Verlauf der Meldung gespeiche
 - Beispielliste auf 50 erfundene Meldungen erweitert (`prototyp/beispiele.js`, 30 erfundene Personen), gemischt nach Ort, Dringlichkeit und Stand, damit die Listen wie im echten Betrieb aussehen.
 - Anmerkungs-Werkzeug (`prototyp/feedback.js`, `feedback.css`): kleiner gelber Notizzettel oben rechts, klappt zu „Bereich markieren“ (Stift, Rückgängig, Wiederholen, Alle löschen, Text) und „Anmerkung schreiben“ auf. Beim Speichern entsteht ein Bildschirmfoto mit den roten Markierungen; die Striche werden zusätzlich relativ zur Fenstergröße gespeichert. Ohne Text wird „Bitte den rot markierten Bereich ansehen.“ eingesetzt. Vorbild: „Fehlerstellen einkringeln“ bei Memoryfactory.
 - „Meine Anmerkungen“ → „Abschicken“ erzeugt eine HTML-Datei mit Bildern und Texten (am Handy über „Teilen“), die an Christian geht. Es gibt keinen Server; gespeichert wird im Browser. Später denkbar: automatisch in einen Nextcloud-Ordner hochladen.
-- Veröffentlichung: Git-Repo im Ordner `TREIBHAUS-MELDESYSTEM`, `altbestand.js` ist über `.gitignore` ausgeschlossen. Ziel: Repo „Meldesystem“ auf GitHub mit GitHub Pages zum Ausprobieren.
+- Veröffentlichung: Git-Repo im Ordner `TREIBHAUS-MELDESYSTEM`, `altbestand.js` ist über `.gitignore` ausgeschlossen. Öffentliches Repo: https://github.com/ChristianHaake123/Meldesystem (unter Christians Konto, weil es in der Organisation treibhausdonaufeld kein Recht zum Anlegen hat; später übertragbar). Zum Ausprobieren über GitHub Pages (Branch `main`, Wurzel): https://christianhaake123.github.io/Meldesystem/
 
 ## Offen
 
