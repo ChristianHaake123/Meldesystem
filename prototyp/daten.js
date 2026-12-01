@@ -11,7 +11,40 @@ function beispielBild(text, farbe) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
-const KARLSSON = { id: 'p5', name: 'Karlsson vom Dach', tuer: '51', email: 'karlsson@example.org', tel: '0660 000 00 05', matrix: '@karlsson:treibhaus', hausmeisterei: false };
+// Raumteams: jedes betreut bestimmte Allgemeinflächen und benennt eine Ansprechperson (plus Vertretung).
+// Wer das ist, steht in d.raumteams und wird in der App gepflegt. Die Zuordnung der Orte ist ein Vorschlag.
+const RAUMTEAMS = [
+  { id: 'PG', name: 'PG Jugendraum', orte: ['Jugendraum'] },
+  { id: 'RT1', name: 'RT1 Eingänge, Stiegenhaus & Geschosslager', orte: ['Haustür vorne', 'Haustür hinten', 'Stiegenhaus', 'Gang Stiege', 'Geschosslager', ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => 'Gang Stock ' + n)] },
+  { id: 'RT2', name: 'RT2 Bewegungsraum, Ruheraum & Sauna', orte: ['Bewegungsraum', 'Ruheraum', 'Sauna'] },
+  { id: 'RT3', name: 'RT3 Werkstatt, Waschküche & Einlagerungsräume', orte: ['Werkstatt', 'Waschküche', 'Einlagerungsraum', 'Lager'] },
+  { id: 'RT4', name: 'RT4 Fahrräder', orte: ['Fahrradkeller', 'Fahrradkäfig Erdgeschoss'] },
+  { id: 'RT5', name: 'RT5 Multifunktionsraum, Quartiersküche, Galerie & Speis', orte: ['Multifunktionsraum', 'Quartiersküche', 'Galerie', 'Speis', 'Viertelraum', 'Foodcoop'] },
+  { id: 'RT6', name: 'RT6 Freiraum & Urban Gardening', orte: ['Außenbereich', 'Garten'] },
+  { id: 'RT7', name: 'RT7 Gästezimmer & Bibliothek', orte: ['Gästezimmer', 'Bibliothek'] },
+  { id: 'RT8', name: 'RT8 Kochen & Spielen', orte: ['Gemeinschaftsküche', 'Spielraum'] },
+];
+// Orte, die zu einem Top gehören: Diese Meldungen sehen auch die Mitwohnenden
+const TOP_ORTE = ['Wohnung', 'Balkon'];
+
+// Gewerke: damit sich Meldungen bündeln lassen, wenn eine Firma ohnehin ins Haus kommt
+const GEWERKE = ['Elektrik', 'Sanitär', 'Heizung & Lüftung', 'Fenster & Türen', 'Schlosser', 'Aufzug', 'Boden, Wand & Maler', 'Geräte', 'Sonstiges'];
+const GEWERK_WORTE = [
+  ['Aufzug', /aufzug|lift/],
+  ['Geräte', /waschmaschine|trockner|kühlschrank|geschirrspüler|herd|saunaofen|beamer/],
+  ['Schlosser', /schloss|zylinder|schlüssel|geländer|handlauf|briefkasten|schnapper/],
+  ['Heizung & Lüftung', /heiz|thermostat|lüft|warmwasser|dunstabzug|abzug/],
+  ['Elektrik', /strom|steckdose|licht|lampe|leuchte|sicherung|klingel|gegensprech|notlicht|bewegungsmelder|schalter|elektr/],
+  ['Sanitär', /wasser|wc|spül|abfluss|dusch|hahn|armatur|tropf|undicht|silikon|waschbecken|rinne|fallrohr/],
+  ['Fenster & Türen', /fenster|tür|rollo|jalousie|griff/],
+  ['Boden, Wand & Maler', /parkett|fliese|riss|schimmel|wand|decke|fleck|boden|regal/],
+];
+function gewerkVorschlag(text) {
+  const t = String(text).toLowerCase(), treffer = GEWERK_WORTE.find(([, muster]) => muster.test(t));
+  return treffer ? treffer[0] : 'Sonstiges';
+}
+
+const KARLSSON ={ id: 'p5', name: 'Karlsson vom Dach', tuer: '51', email: 'karlsson@example.org', tel: '0660 000 00 05', matrix: '@karlsson:treibhaus', hausmeisterei: false };
 
 function startDaten() {
   const jetzt = Date.now();
@@ -32,9 +65,9 @@ function startDaten() {
     ],
     dokumente: [
       { id: 'd1', art: 'email', zeit: vor(8), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: TH-2026-0001', anhaenge: ['a1'],
-        text: 'Sehr geehrte Damen und Herren,\n\nim Namen der Hausmeisterei der Baugruppe Treibhaus Donaufeld melden wir folgenden Schaden:\n\nTicket TH-2026-0001\nBetrifft: Heizung im Wohnzimmer bleibt kalt\nOrt: Wohnung, Tür 1/07\n\nDer Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm.\n\nVielen Dank und freundliche Grüße\nJonas Muster\nHausmeisterei Treibhaus Donaufeld' },
+        text: 'Sehr geehrte Damen und Herren,\n\nim Namen der Hausmeisterei der Baugruppe Treibhaus Donaufeld melden wir folgenden Schaden:\n\nTicket TH-2026-0001\nBetrifft: Heizung im Wohnzimmer bleibt kalt\nOrt: Wohnung, Top 1/07\n\nDer Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm.\n\nVielen Dank und freundliche Grüße\nJonas Muster\nHausmeisterei Treibhaus Donaufeld' },
       { id: 'd2', art: 'email', zeit: vor(19), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: TH-2026-0002', anhaenge: [],
-        text: 'Sehr geehrte Damen und Herren,\n\nwir melden folgenden Schaden:\n\nTicket TH-2026-0002\nBetrifft: Wasserhahn in der Küche tropft\nOrt: Wohnung, Tür 1/21\n\nVielen Dank und freundliche Grüße\nTheo Vorlage\nHausmeisterei Treibhaus Donaufeld' },
+        text: 'Sehr geehrte Damen und Herren,\n\nwir melden folgenden Schaden:\n\nTicket TH-2026-0002\nBetrifft: Wasserhahn in der Küche tropft\nOrt: Wohnung, Top 1/21\n\nVielen Dank und freundliche Grüße\nTheo Vorlage\nHausmeisterei Treibhaus Donaufeld' },
       { id: 'd3', art: 'email', zeit: vor(12), von: hv, an: hm, betreff: 'AW: Schadensmeldung Treibhaus Donaufeld: TH-2026-0002', anhaenge: [],
         text: 'Sehr geehrte Hausmeisterei,\n\nzu TH-2026-0002: Der Installateur ist beauftragt und meldet sich wegen eines Termins. Unsere Vorgangsnummer: HV-48213\n\nMit freundlichen Grüßen\nIhre Hausverwaltung' },
       { id: 'd4', art: 'nachricht', zeit: vor(11), von: 'Theo Vorlage (Hausmeisterei)', an: 'Aylin Probe', betreff: 'Nachricht zu TH-2026-0002', anhaenge: [],
@@ -43,7 +76,7 @@ function startDaten() {
     meldungen: [
       { ...basis, id: 'TH-2026-0001', personId: 'p1', titel: 'Heizung im Wohnzimmer bleibt kalt',
         beschreibung: 'Der Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm, die anderen funktionieren. Entlüften hat nichts gebracht.',
-        ort: 'Wohnung', dringlichkeit: 1, kontakt: ['telefon', 'matrix'], status: 'gemeldet',
+        ort: 'Wohnung', dringlichkeit: 1, kontakt: ['matrix'], status: 'gemeldet',
         erstellt: vor(9), naechsteAbfrage: vor(9) + 14 * TAG, letzteHvAktion: vor(8),
         anhaenge: [{ id: 'a1', name: 'heizkoerper.jpg', typ: 'image/svg+xml', groesse: 48000, daten: beispielBild('Beispielfoto: Heizkörper', '#c2553f'), von: 'Mira Beispiel', zeit: vor(9) }],
         verlauf: [
@@ -60,15 +93,15 @@ function startDaten() {
           { zeit: vor(12), wer: 'Hausverwaltung', art: 'hv', text: 'Der Installateur ist beauftragt und meldet sich wegen eines Termins.\nVorgangsnummer der HV: HV-48213', dok: 'd3' },
           { zeit: vor(11), wer: 'Theo Vorlage (Hausmeisterei)', art: 'hm', text: 'Nachricht an Aylin gesendet.', dok: 'd4' },
         ] },
-      { ...basis, id: 'TH-2026-0003', personId: 'p1', titel: 'Licht vor Tür 1/07 flackert',
-        beschreibung: 'Die Deckenlampe vor Tür 1/07 flackert und geht manchmal ganz aus.',
+      { ...basis, id: 'TH-2026-0003', personId: 'p1', titel: 'Licht vor Top 1/07 flackert',
+        beschreibung: 'Die Deckenlampe vor Top 1/07 flackert und geht manchmal ganz aus.',
         ort: 'Gang Stiege', dringlichkeit: 2, kontakt: ['matrix'], status: 'neu',
         erstellt: vor(1, 3), naechsteAbfrage: vor(1, 3) + 14 * TAG, letzteHvAktion: null,
         anhaenge: [{ id: 'a2', name: 'lampe-gang.jpg', typ: 'image/svg+xml', groesse: 51000, daten: beispielBild('Beispielfoto: Lampe im Gang', '#45508a'), von: 'Mira Beispiel', zeit: vor(1, 3) }],
         verlauf: [{ zeit: vor(1, 3), wer: 'Mira Beispiel', art: 'mieter', text: 'Meldung erstellt, 1 Datei angehängt.' }] },
       { ...basis, id: 'TH-2026-0004', personId: 'p4', titel: 'Tür zum Fahrradkeller schließt nicht',
         beschreibung: 'Die Tür fällt nicht mehr ins Schloss und steht nachts offen.',
-        ort: 'Fahrradkeller', dringlichkeit: 1, kontakt: ['email', 'telefon'], status: 'neu',
+        ort: 'Fahrradkeller', dringlichkeit: 1, kontakt: ['email', 'matrix'], status: 'neu',
         erstellt: vor(0, 5), naechsteAbfrage: vor(0, 5) + 14 * TAG, letzteHvAktion: null,
         verlauf: [{ zeit: vor(0, 5), wer: 'Theo Vorlage', art: 'mieter', text: 'Meldung erstellt.' }] },
       { ...basis, id: 'TH-2026-0005', personId: 'p3', titel: 'Saunaofen heizt nicht auf',
@@ -98,10 +131,68 @@ const DB = {
     if (!this.d) { this.d = startDaten(); this.speichern(); }
     if (!this.person('p5')) { this.d.personen.push({ ...KARLSSON }); this.speichern(); }
     if (typeof mehrBeispiele === 'function' && mehrBeispiele(this.d)) this.speichern();
+    if (this.nachziehen()) this.speichern();
+  },
+  // Bringt ältere gespeicherte Stände auf den aktuellen Aufbau (läuft bei jedem Laden, ändert nur bei Bedarf)
+  nachziehen() {
+    const d = this.d; let neu = false;
+    if (!d.raumteams) { d.raumteams = typeof BEISPIEL_RAUMTEAMS !== 'undefined' ? JSON.parse(JSON.stringify(BEISPIEL_RAUMTEAMS)) : {}; neu = true; }
+    for (const m of d.meldungen) {
+      if (m.kontakt.includes('telefon')) { m.kontakt = [...new Set(m.kontakt.map(k => k === 'telefon' ? 'matrix' : k))]; neu = true; }
+      if (!m.gewerk) { m.gewerk = gewerkVorschlag(m.titel + ' ' + m.beschreibung); neu = true; }
+    }
+    return neu;
+  },
+
+  // ---------- Raumteams und Ansprechpersonen ----------
+  raumteam(ort) { return RAUMTEAMS.find(t => t.orte.includes(ort)); },
+  istTopOrt(ort) { return TOP_ORTE.includes(ort); },
+  teamStand(id) { return this.d.raumteams[id] || (this.d.raumteams[id] = { personId: '', ersatzId: '', ersatzAktiv: false }); },
+  // Wer für ein Raumteam gerade ansprechbar ist: die Vertretung, wenn sie als zuständig markiert ist
+  teamPerson(id) { const s = this.d.raumteams[id] || {}; return this.person(s.ersatzAktiv && s.ersatzId ? s.ersatzId : s.personId) || this.person(s.ersatzId); },
+  teamsVon(personId) { return RAUMTEAMS.filter(t => { const s = this.d.raumteams[t.id] || {}; return s.personId === personId || s.ersatzId === personId; }); },
+  // Ansprechperson einer Meldung für Hausverwaltung und Firmen: im Top die meldende Person,
+  // auf Allgemeinflächen die Person des Raumteams, sonst die Hausmeisterei
+  ansprech(m) {
+    const team = this.raumteam(m.ort);
+    if (this.istTopOrt(m.ort) || (!team && this.melder(m).id !== 'aghaus')) return { ...this.melder(m), rolle: this.istTopOrt(m.ort) ? 'Top ' + this.melder(m).tuer : 'hat gemeldet' };
+    const p = team && this.teamPerson(team.id);
+    if (p) return { ...p, rolle: team.id };
+    const hm = this.d.personen.find(x => x.hausmeisterei) || {};
+    return { ...hm, rolle: 'Hausmeisterei' };
+  },
+  ansprechText(m) { const a = this.ansprech(m); return `${a.name || 'Hausmeisterei'}${a.rolle ? ` (${a.rolle})` : ''}${a.tel ? `, Tel. ${a.tel}` : ''}`; },
+  // Mitwohnende: gleiche Top-Nummer wie die meldende Person, nur bei Meldungen im Top
+  wohntMit(m, personId) { const p = this.person(personId), w = this.melder(m); return !!p && this.istTopOrt(m.ort) && p.tuer && p.tuer !== '–' && w.tuer === p.tuer; },
+  zustaendig(m, personId) { const t = this.raumteam(m.ort); return !!t && this.teamsVon(personId).includes(t); },
+  meldungenImBereich(personId) { const teams = this.teamsVon(personId); return this.d.meldungen.filter(m => teams.includes(this.raumteam(m.ort))); },
+
+  // ---------- Dringlichkeit durch die Hausmeisterei ----------
+  // Die Nachricht an die meldende Person geht erst 2 Minuten nach der Umstellung raus (Zeit zum Korrigieren).
+  // Ab der Umstellung kann die meldende Person die Dringlichkeit nicht mehr selbst ändern.
+  PRIO_WARTEZEIT: 2 * 60 * 1000,
+  setzePrio(m, neu, wer) {
+    if (m.dringlichkeit === neu) return;
+    const urspruenglich = m.prioWechsel ? m.prioWechsel.alt : m.dringlichkeit;
+    m.dringlichkeit = neu; m.prioGesperrt = true;
+    m.prioWechsel = urspruenglich === neu ? null : { zeit: this.jetzt(), alt: urspruenglich, wer };
+  },
+  verschickePrio(namen) {
+    let n = 0;
+    for (const m of this.d.meldungen) {
+      const w = m.prioWechsel; if (!w || this.jetzt() - w.zeit < this.PRIO_WARTEZEIT) continue;
+      const p = this.melder(m);
+      const dok = this.neuesDokument({ art: 'nachricht', von: 'Hausmeisterei', an: p.name, betreff: `Dringlichkeit geändert: ${m.id}`,
+        text: `Hallo ${this.vorname(p)},\n\ndie Hausmeisterei hat die Dringlichkeit Deiner Meldung ${m.id} („${m.titel}“) geändert: von „${namen[w.alt]}“ auf „${namen[m.dringlichkeit]}“.\n\nWenn Du das anders siehst, schreib uns bitte über die Meldung.\n\nLiebe Grüße\nDeine Hausmeisterei` });
+      this.eintrag(m, 'Meldesystem', 'system', `${this.vorname(p)} über die geänderte Dringlichkeit informiert.`, dok);
+      m.prioWechsel = null; n++;
+    }
+    if (n) this.speichern();
+    return n;
   },
   // gibt false zurück, wenn der Browser-Speicher voll ist (Daten bleiben dann nur bis zum Neuladen)
   speichern() { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(this.d)); return true; } catch (e) { return false; } },
-  zuruecksetzen() { this.d = startDaten(); this.speichern(); },
+  zuruecksetzen() { this.d = startDaten(); this.nachziehen(); this.speichern(); },
 
   jetzt() { return Date.now() + this.d.zeitVersatz; },
   zeitVor(tage) { this.d.zeitVersatz += tage * TAG; this.speichern(); },
@@ -124,7 +215,8 @@ const DB = {
   },
   vorname(p) { return p.vornamen || p.name.split(' ')[0]; },
   meldung(id) { return this.d.meldungen.find(m => m.id === id); },
-  meldungenVon(personId) { return this.d.meldungen.filter(m => this.gehoertZu(m, personId)); },
+  // eigene Meldungen und die der Mitwohnenden im selben Top (Allgemeinflächen nur bei der meldenden Person)
+  meldungenVon(personId) { return this.d.meldungen.filter(m => this.gehoertZu(m, personId) || this.wohntMit(m, personId)); },
   dokument(id) { return this.d.dokumente.find(x => x.id === id); },
   anhang(id) { for (const m of this.d.meldungen) { const a = m.anhaenge.find(x => x.id === id); if (a) return a; } return (this.d.extraAnhaenge || []).find(x => x.id === id); },
 
@@ -214,9 +306,17 @@ const DB = {
       dringlichkeit: Number(f.dringlichkeit), kontakt: f.kontakt, status: 'neu', hvNr: '',
       erstellt: jetzt, abfrageTage: 14, naechsteAbfrage: jetzt + 14 * TAG, abfrageGesendetFuer: null,
       hvErinnerungTage: 7, hvErinnerungPause: false, letzteHvAktion: null, anhaenge: anhaenge || [], verlauf: [],
+      gewerk: gewerkVorschlag(f.titel + ' ' + f.beschreibung),
     };
     this.eintrag(m, m.name || person.name, 'mieter', 'Meldung erstellt' + (m.anhaenge.length ? `, ${m.anhaenge.length} ${m.anhaenge.length === 1 ? 'Datei' : 'Dateien'} angehängt.` : '.'));
     this.d.meldungen.push(m);
+    // Allgemeinfläche: die Ansprechperson des Raumteams erfährt per Email davon
+    const team = this.raumteam(m.ort), zust = team && this.teamPerson(team.id);
+    if (zust && zust.id !== person.id) {
+      const dok = this.neuesDokument({ art: 'email', von: this.d.einstellungen.absender, an: zust.email || zust.name, betreff: `Neue Meldung in Deinem Bereich: ${m.id}`,
+        text: `Hallo ${this.vorname(zust)},\n\nin Deinem Bereich (${team.name}) wurde ein Schaden gemeldet:\n\n${m.id}: ${m.titel}\nOrt: ${m.ort}\nGemeldet von: ${m.name || person.name}\n\n${m.beschreibung}\n\nDu bist als Ansprechperson für die Hausverwaltung und für Firmen eingetragen. Die Meldung findest Du unter „Mein Bereich“.\n\nLiebe Grüße\nDeine Hausmeisterei` });
+      this.eintrag(m, 'Meldesystem', 'system', `${zust.name} als Ansprechperson (${team.id}) per Email informiert.`, dok);
+    }
     this.speichern();
     return m;
   },

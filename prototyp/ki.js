@@ -18,10 +18,7 @@ const KI = {
   tag: t => new Date(t).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: 'numeric' }),
   satz: s => { s = String(s).trim().replace(/\s+/g, ' '); return /[.!?]$/.test(s) ? s : s + '.'; },
   ort(m) { const p = DB.melder(m); return m.ort === 'Wohnung' ? `Wohnung Top ${p.tuer}` : m.ort; },
-  kontakt(m) {
-    const p = DB.melder(m);
-    return m.kontakt.includes('email') || !m.kontakt.includes('telefon') ? p.email ? `${p.name} (${p.email})` : p.name : p.tel ? `${p.name} (Tel. ${p.tel})` : p.name;
-  },
+  kontakt(m) { return DB.ansprechText(m); },
   gruss(a, v) { return `${v === 1 ? 'Vielen Dank für Ihre Unterstützung und freundliche Grüße' : 'Mit freundlichen Grüßen'}\n${a.absender}\nHausmeisterei Treibhaus Donaufeld`; },
   letzteHv(m) { const e = m.verlauf.filter(x => x.art === 'hv').sort((a, b) => b.zeit - a.zeit)[0]; return e ? e.text.split('\n').filter(z => !/^Vorgangsnummer/.test(z)).join(' ').replace(/^📞 Gespräch mit der Hausverwaltung[^:]*:\s*/, '') : ''; },
 
@@ -32,7 +29,7 @@ const KI = {
       const kopf = `${n > 1 ? i + 1 + '. ' : ''}${m.titel} – ${this.ort(m)} – Ticket ${nr(m)}`;
       const dring = m.dringlichkeit === 1 ? (v === 2 ? 'Die Sache ist dringend und duldet keinen Aufschub. ' : 'Die Sache ist dringend. ') : m.dringlichkeit === 3 && v === 1 ? 'Es eilt nicht, sollte aber nicht untergehen. ' : '';
       const frage = a.nachfassen ? `Gemeldet haben wir das am ${this.tag(m.letzteHvAktion || m.erstellt)}. ` : `Aufgefallen am ${this.tag(m.erstellt)}. `;
-      return `${kopf}\n${v === 0 ? '' : frage}${dring}${this.satz(m.beschreibung)}${v === 0 ? '' : `\nFür Terminabsprachen: ${this.kontakt(m)}`}`;
+      return `${kopf}\n${v === 0 ? '' : frage}${dring}${this.satz(m.beschreibung)}\nAnsprechperson für Termine: ${this.kontakt(m)}`;
     };
     let ein;
     if (a.nachfassen) ein = [
@@ -60,7 +57,7 @@ const KI = {
       'Bitte teilen Sie uns den aktuellen Stand mit.',
       'Wir würden uns freuen, wenn Sie uns kurz mitteilen, wie es weitergeht und wann mit einem Termin zu rechnen ist.',
       m.dringlichkeit === 1 ? 'Da die Sache dringend ist, ersuchen wir um eine Rückmeldung bis morgen.' : 'Wir ersuchen um eine Rückmeldung bis Ende dieser Woche.'][v];
-    return `Sehr geehrte Damen und Herren,\n\nzu unserer Meldung ${nr} „${m.titel}“ (${this.ort(m)}) ${v === 1 ? 'möchten wir uns noch einmal melden' : 'melden wir uns erneut'}.${bezug}\n\n${stand}\n\n${bitte}\n\n${this.gruss(a, v)}`;
+    return `Sehr geehrte Damen und Herren,\n\nzu unserer Meldung ${nr} „${m.titel}“ (${this.ort(m)}) ${v === 1 ? 'möchten wir uns noch einmal melden' : 'melden wir uns erneut'}.${bezug}\n\n${stand}\n\nAnsprechperson für Termine: ${this.kontakt(m)}\n\n${bitte}\n\n${this.gruss(a, v)}`;
   },
 
   mieter(a, v) {

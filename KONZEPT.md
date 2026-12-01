@@ -81,6 +81,21 @@ Alle Interaktionen werden mit Datum und Uhrzeit im Verlauf der Meldung gespeiche
 - „Meine Anmerkungen“ → „Abschicken“ erzeugt eine HTML-Datei mit Bildern und Texten (am Handy über „Teilen“), die an Christian geht. Es gibt keinen Server; gespeichert wird im Browser. Später denkbar: automatisch in einen Nextcloud-Ordner hochladen.
 - Veröffentlichung: Git-Repo im Ordner `TREIBHAUS-MELDESYSTEM`, `altbestand.js` ist über `.gitignore` ausgeschlossen. Öffentliches Repo: https://github.com/ChristianHaake123/Meldesystem (unter Christians Konto, weil es in der Organisation treibhausdonaufeld kein Recht zum Anlegen hat; später übertragbar). Zum Ausprobieren über GitHub Pages (Branch `main`, Wurzel): https://christianhaake123.github.io/Meldesystem/
 
+## Runde nach dem ersten Hausmeister-Feedback (01.12.2026)
+
+- **Top statt Tür** überall. Neue Meldung: Name und Top sind vorbelegt (kommen in der echten App aus dem Login; die Felder gibt es nur im Prototyp), „Wo?“ steht direkt darunter. Beispiel für „Hat Zeit“: Schaden am Parkett.
+- **Kontaktwege:** Matrix ist vorausgewählt, Email zweite Möglichkeit, Telefon entfällt beim Melden. Telefonnummern werden nur noch für Ansprechpersonen gegenüber HV und Firmen verwendet.
+- **Dringlichkeit durch die Hausmeisterei:** im Bearbeitungsstand änderbar. 2 Minuten nach der Umstellung geht automatisch eine Nachricht an die meldende Person (bis dahin korrigierbar); ab der Umstellung kann sie die Dringlichkeit nicht mehr selbst ändern. Bei abgeschlossenen Meldungen wird keine Dringlichkeit mehr angezeigt.
+- **Raumteams** (`RAUMTEAMS` in `daten.js`): PG Jugendraum, RT1 bis RT8, jeweils mit zugeordneten Orten. Jedes Team hat eine Ansprechperson und höchstens eine Vertretung; per Haken ist die Vertretung „gerade zuständig“. Nach außen wird immer genau eine Person genannt. Pflege: Hausmeisterei unter „Raumteams“, die Ansprechperson selbst unter „Mein Bereich“. Bei neuer Meldung im Bereich bekommt sie eine Email; die Meldungen ihres Bereichs stehen unter „Mein Bereich“. Ohne benannte Person steht die Hausmeisterei als Ansprechperson. Annahmen bei der Zuordnung der Orte: Viertelraum und Foodcoop bei RT5, „Lager“ bei RT3.
+- **Ansprechperson in jeder Email an die HV** mit Telefonnummer: im Top die meldende Person, auf Allgemeinflächen die Person des Raumteams.
+- **Sichtbarkeit im Top:** Meldungen zu Wohnung und Balkon sehen alle, die im selben Top wohnen. Meldungen zu Allgemeinflächen sieht nur, wer gemeldet hat (plus Ansprechperson des Bereichs und Hausmeisterei).
+- **Gewerke bündeln:** Jede Meldung hat ein Gewerk (Vorschlag aus dem Text, von der Hausmeisterei änderbar). Seite „Gewerke bündeln“ schreibt der HV eine Email mit allen offenen Meldungen eines Gewerks samt Ansprechpersonen und Telefonnummern, damit die Firma nur einmal kommt.
+- **Alle Meldungen:** Gruppieren (Bereich, Gewerk, Dringlichkeit, Stand, Top, Ansprechperson) und Sortieren, Gruppen auf- und zuklappbar; erweiterbar über `GRUPPEN` und `SORTIERT` in `app.js`.
+- **Export:** sichtbare Liste als Excel-Tabelle (CSV) und als PDF über den Druckdialog; einzelne Meldung mit Verlauf als PDF. Eine echte .xlsx-Datei und ein PDF-Sammelbericht für die HV wären in der Nextcloud-App der nächste Schritt.
+- **Erinnerung an die HV:** Zeitraum per Schieberegler (1 bis 28 Tage), einstellbar erst, nachdem die Hausmeisterei die Meldung an die HV geschickt hat (beim Senden, in der Meldung und unter „Erinnerungen“). Offen: ob auch die Nachfrage bei der meldenden Person erst von der Hausmeisterei angestoßen werden soll (derzeit automatisch alle 2 Wochen).
+- **Handy:** „Foto aufnehmen“ öffnet auf Handy und Tablet die Kamera; „Einsprechen“ füllt die Beschreibung per Spracheingabe, wo der Browser das kann. Eine eigene Handy-Ansicht fehlt noch.
+- Schriften rund 10 % größer.
+
 ## Offen
 
 - Türnummern-Liste liegt in Nextcloud unter „09 Members Only“, Personen unter Kontakte.
