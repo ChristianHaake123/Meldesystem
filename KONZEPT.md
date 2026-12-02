@@ -157,6 +157,12 @@ Die rechte Spalte besteht aus einzelnen Kacheln; alles speichert sofort, einen S
 ## Fragen fürs Hausmeistereitreffen
 
 - Automatisch die SAG informieren, wenn ein Fall abgeschlossen ist? Derzeit geht beim Abschließen nichts automatisch raus; die SAG erfährt es nur über „Nachricht an die Hausverwaltung“. (notiert 02.12.2026)
+- Brauchen wir eine Verbindung der Emails vom Vorstand an die HV (z. B. Heizungsproblematik)? Falls ja, wie könnte sie aussehen? (notiert 02.12.2026) Denkbare Wege als Gesprächsgrundlage:
+  - **Nur sichtbar machen:** Der Vorstand setzt das Postfach der Hausmeisterei in CC. Die Hausmeisterei trägt Wichtiges von Hand in die passende Meldung ein.
+  - **In den Verlauf übernehmen:** Emails, die eine Ticketnummer im Betreff tragen (oder an das Meldesystem weitergeleitet werden), landen automatisch im Verlauf der Meldung, so wie die Antworten der HV.
+  - **Eigener Vorgang für Hausthemen:** Ein übergeordneter Vorgang „Heizung“ beim Vorstand, mit dem alle Einzelmeldungen dazu verknüpft sind. Die Hausmeisterei sieht den Stand des Vorstands, die MieterInnen bekommen eine gemeinsame Info.
+  - **Getrennt lassen:** Vorstandsthemen bleiben außerhalb; in betroffenen Meldungen steht nur ein Hinweis „wird vom Vorstand mit der HV geklärt“.
+- Fehlt Euch sonst noch etwas? (notiert 02.12.2026)
 
 ## Prototyp
 
