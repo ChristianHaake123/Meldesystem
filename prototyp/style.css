@@ -795,3 +795,30 @@ textarea { overflow: hidden; resize: none; transition: height .2s ease; }
 @media (prefers-reduced-motion: reduce) { .karte details.klapp.notiz[open] > form { animation: none; } }
 /* getönte Pillen: Schrift immer in Textfarbe, auch aufgeklappt und im Dunkelmodus */
 .karte details.klapp[class*="ton-"] > summary { color: var(--text); }
+
+/* ---------- Abschluss durch MelderIn: Markierung und Erfolgsbanner ---------- */
+.fertig-marke { position: absolute; top: -10px; left: -10px; z-index: 2; padding: 4px 11px; border-radius: 9px; background: var(--ok); color: #fff; font-size: 12.5px; font-weight: 800; letter-spacing: .3px; transform: rotate(-4deg); box-shadow: 0 3px 10px color-mix(in srgb, var(--ok) 55%, transparent), 0 0 0 2px var(--bg-soft); pointer-events: none; }
+.neu-marke + .fertig-marke { left: 54px; }
+.kachel-frisch { position: absolute; top: -9px; right: 10px; padding: 2px 9px; border-radius: 9px; background: var(--ok); color: #fff; font-size: 12px; font-weight: 800; box-shadow: 0 2px 8px color-mix(in srgb, var(--ok) 50%, transparent); }
+.such-zeile { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 18px; }
+.such-zeile > .suche { flex: 1 1 280px; margin-bottom: 0; }
+.erfolge { flex: 0 1 440px; min-width: 0; display: grid; gap: 10px; }
+.erfolg { position: relative; display: flex; gap: 14px; align-items: center; padding: 12px 40px 12px 16px; border-radius: 16px; cursor: pointer; color: #fff;
+  background: linear-gradient(120deg, #237a48, #2f9a5c 55%, #49b974); box-shadow: 0 6px 18px rgba(35, 122, 72, .35); transition: transform .15s, box-shadow .18s, opacity .25s; }
+.erfolg:hover, .erfolg:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(35, 122, 72, .45); outline: none; }
+.erfolg.auf { animation: erfolg-auf .6s cubic-bezier(.2, 1.5, .4, 1) both; animation-delay: calc(var(--i) * .26s); }
+.erfolg.weg { opacity: 0; transform: translateX(30px) scale(.96); }
+@keyframes erfolg-auf { from { opacity: 0; transform: translateY(-14px) scale(.7); } }
+.erfolg .funken { position: absolute; inset: -70px -50px -20px; width: calc(100% + 100px); height: calc(100% + 90px); pointer-events: none; z-index: 0; }
+.erfolg > :not(.funken) { position: relative; z-index: 1; }
+.erfolg-links { flex: none; display: grid; gap: 2px; padding-right: 14px; border-right: 1px solid rgba(255, 255, 255, .35); }
+.erfolg-nr { font-size: 20px; font-weight: 900; letter-spacing: .3px; font-variant-numeric: tabular-nums; }
+.erfolg-ort { font-size: 13px; font-weight: 700; opacity: .9; }
+.erfolg-text { min-width: 0; display: grid; gap: 1px; font-size: 13.5px; line-height: 1.35; }
+.erfolg-spruch { font-size: 16.5px; }
+.erfolg-titel { opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.erfolg-zu { position: absolute !important; top: 7px; right: 7px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .22); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.erfolg-zu:hover { background: rgba(255, 255, 255, .4); }
+@media (max-width: 820px) { .such-zeile { flex-direction: column; align-items: stretch; } .such-zeile > .suche { flex: none; } .erfolge { flex: none; } .erfolg-nr { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .erfolg.auf { animation: none; } }
+@media print { .fertig-marke, .kachel-frisch, .erfolge { display: none !important; } }

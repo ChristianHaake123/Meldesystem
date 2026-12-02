@@ -100,7 +100,7 @@ function mehrBeispiele(d) {
       const antwortAm = gemeldetAm + (jetzt - gemeldetAm) / 3; hvNr = 'HV-' + (48400 + i * 7);
       verlauf.push({ zeit: antwortAm, wer: 'Hausverwaltung', art: 'hv', text: BEISPIEL_HV_ANTWORTEN[i % 5] + '\nVorgangsnummer der HV: ' + hvNr }); letzteHvAktion = antwortAm;
     }
-    if (stand === 'e') verlauf.push({ zeit: jetzt - (jetzt - erstellt) / 4, wer: p.name, art: 'mieter', text: 'Als abgeschlossen markiert: ' + BEISPIEL_ABSCHLUSS[i % 4] });
+    if (stand === 'e') verlauf.push({ zeit: alter <= 21 ? jetzt - (5 + i % 20) * 3600000 : jetzt - (jetzt - erstellt) / 4, wer: p.name, art: 'mieter', text: 'Als abgeschlossen markiert: ' + BEISPIEL_ABSCHLUSS[i % 4] });
     d.meldungen.push({
       id, personId: p.id, titel, beschreibung, ort, dringlichkeit, kontakt, status: stand === 'n' ? 'neu' : stand === 'e' ? 'erledigt' : 'gemeldet', hvNr,
       erstellt, abfrageTage: 14, naechsteAbfrage: stand === 'e' ? null : erstellt + (Math.floor((jetzt - erstellt) / (14 * TAG)) + 1) * 14 * TAG, abfrageGesendetFuer: null,

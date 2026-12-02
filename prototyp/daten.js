@@ -166,6 +166,12 @@ const DB = {
     for (const m of d.meldungen) {
       if (m.kontakt.includes('telefon')) { m.kontakt = [...new Set(m.kontakt.map(k => k === 'telefon' ? 'matrix' : k))]; neu = true; }
       if (!m.gewerk) { m.gewerk = gewerkVorschlag(m.titel + ' ' + m.beschreibung); neu = true; }
+      // Abschluss durch die meldende Person aus dem Verlauf ableiten (ältere Stände)
+      if (m.abschluss === undefined) {
+        const v = m.status === 'erledigt' && [...m.verlauf].reverse().find(x => x.art === 'mieter' && /^Als abgeschlossen markiert/.test(x.text));
+        m.abschluss = v ? { zeit: v.zeit, wer: v.wer, personId: '', notiz: v.text.replace(/^Als abgeschlossen markiert[.:]?\s*/, ''), gesehen: this.jetzt() - v.zeit > this.ERFOLG_TAGE * TAG, weg: [] } : null;
+        neu = true;
+      }
     }
     return neu;
   },
@@ -371,6 +377,19 @@ const DB = {
     return l;
   },
   // Erinnern lässt sich erst, nachdem wirklich eine Nachricht an die Hausverwaltung gegangen ist
+  // ---------- Abschluss durch die meldende Person ----------
+  // Markierung in der Liste, bis jemand aus der Hausmeisterei die Meldung öffnet, und ein Erfolgsbanner
+  // für jede Person der Hausmeisterei: 3 Tage lang, bis sie es selbst wegklickt.
+  ERFOLG_TAGE: 3,
+  abschliessenDurchMelder(m, person, notiz) {
+    m.status = 'erledigt'; m.naechsteAbfrage = null;
+    m.abschluss = { zeit: this.jetzt(), wer: person.name, personId: person.id, notiz: (notiz || '').trim(), gesehen: false, weg: [] };
+  },
+  erfolge(personId) {
+    const jetzt = this.jetzt();
+    return this.d.meldungen.filter(m => m.status === 'erledigt' && m.abschluss && jetzt - m.abschluss.zeit < this.ERFOLG_TAGE * TAG && !m.abschluss.weg.includes(personId))
+      .sort((a, b) => b.abschluss.zeit - a.abschluss.zeit);
+  },
   // MieterInnen können ihre Meldung nur bearbeiten, solange sie offen und noch nicht an die Hausverwaltung gemeldet ist
   bearbeitbar(m) { return m.status !== 'erledigt' && !this.hvNachrichtRaus(m); },
   hvNachrichtRaus(m) { return m.verlauf.some(v => v.art === 'hm' && /an die Hausverwaltung (gemeldet|gesendet)/.test(v.text)); },

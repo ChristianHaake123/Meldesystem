@@ -16,7 +16,7 @@ const ORT_ICON = {
 // „Sonstiges“ ganz oben, danach alphabetisch
 const ORTE = ['Sonstiges', ...Object.keys(ORT_ICON).filter(o => o !== 'Sonstiges').sort((a, b) => a.localeCompare(b, 'de'))];
 
-const S = { personId: 'p2', modus: 'mieter', ansicht: 'meine', meldungId: null, dokId: null, zurueck: null, auswahl: new Set(), zu: new Set(), entwurf: null, filter: 'offen', neuDateien: [] };
+const S = { gefeiert: new Set(), personId: 'p2', modus: 'mieter', ansicht: 'meine', meldungId: null, dokId: null, zurueck: null, auswahl: new Set(), zu: new Set(), entwurf: null, filter: 'offen', neuDateien: [] };
 try { const g = JSON.parse(localStorage.getItem('treibhaus-ui') || '{}'); if (DB.person(g.personId)) { S.personId = g.personId; S.modus = g.modus || 'mieter'; } S.gruppe = g.gruppe || 'keine'; S.sort = g.sort || 'dringend'; } catch (e) {}
 function merkeUi() { try { localStorage.setItem('treibhaus-ui', JSON.stringify({ personId: S.personId, modus: S.modus, gruppe: S.gruppe, sort: S.sort })); } catch (e) {} }
 
@@ -175,7 +175,7 @@ function liste(meldungen, mitPerson, opt) {
     const p = DB.melder(m), fertig = m.status === 'erledigt', top = DB.istTopOrt(m.ort) && p.tuer && p.tuer !== '–' ? ' · Top ' + p.tuer : '';
     return `
     <div class="ticket ${fertig ? 'fertig' : `d${m.dringlichkeit}-rand`} ${o.wahl && S.auswahl.has(m.id) ? 'gewaehlt' : ''}" data-a="oeffne" data-v="${m.id}" data-id="${m.id}" tabindex="0" role="button">
-      ${o.neu && m.gesehenHm === false ? '<span class="neu-marke" title="Noch nicht geöffnet">NEU</span>' : ''}
+      ${o.neu && m.gesehenHm === false ? '<span class="neu-marke" title="Noch nicht geöffnet">NEU</span>' : ''}${o.neu && m.status === 'erledigt' && m.abschluss && !m.abschluss.gesehen ? '<span class="fertig-marke" title="Von der meldenden Person abgeschlossen, noch nicht angesehen">✓ Von MelderIn abgeschlossen</span>' : ''}
       ${o.wahl ? `<label class="wahlzone" title="Auswählen"><input type="checkbox" class="punkt" data-c="auswahl" value="${m.id}" ${S.auswahl.has(m.id) ? 'checked' : ''} aria-label="${m.id} auswählen"><span class="ticket-icon">${ORT_ICON[m.ort] || '📍'}</span></label>` : `<div class="ticket-icon">${ORT_ICON[m.ort] || '📍'}</div>`}
       <div class="ticket-main"><div class="ticket-ort">${esc(m.ort + top)}${mitPerson ? ` <span class="ort-name">· ${esc(p.name)}</span>` : ''}</div><div class="ticket-titel">${esc(m.titel)}</div>
         <div class="hint"><span class="nr">${m.id}</span> · ${datum(m.erstellt)}${m.anhaenge.length ? ` · 📎 ${m.anhaenge.length}` : ''}</div></div>
@@ -186,6 +186,7 @@ function liste(meldungen, mitPerson, opt) {
 function setzeStand(m, neu) {
   if (m.status === neu) return false;
   const alt = m.status; m.status = neu;
+  if (neu !== 'erledigt') m.abschluss = null;
   if (neu === 'erledigt') m.naechsteAbfrage = null; else if (!m.naechsteAbfrage) m.naechsteAbfrage = DB.jetzt() + m.abfrageTage * TAG;
   if (neu === 'gemeldet' && !m.letzteHvAktion) m.letzteHvAktion = DB.jetzt();
   DB.eintrag(m, alsHm(), 'hm', `Stand geändert: ${STATUS[alt]} → ${STATUS[neu]}.`);
@@ -631,11 +632,81 @@ function zeichneMappe() {
 }
 function ansichtAlle() {
   const alle = DB.d.meldungen;
-  const kachel = f => `<button class="kachel ${S.filter === f && !S.suche ? 'on' : ''}" data-a="filter" data-v="${f}"><span class="kachel-icon">${KACHELN[f].icon}</span><span class="kachel-zahl">${alle.filter(FILTER[f]).length}</span><span>${KACHELN[f].text}</span></button>`;
+  const frisch = alle.filter(m => m.status === 'erledigt' && m.abschluss && !m.abschluss.gesehen).length;
+  const kachel = f => `<button class="kachel ${S.filter === f && !S.suche ? 'on' : ''}" data-a="filter" data-v="${f}">${f === 'erledigt' && frisch ? `<span class="kachel-frisch">✓ ${frisch} neu</span>` : ''}<span class="kachel-icon">${KACHELN[f].icon}</span><span class="kachel-zahl">${alle.filter(FILTER[f]).length}</span><span>${KACHELN[f].text}</span></button>`;
   return `<h1>Alle Meldungen</h1><p class="sub">Überblick der Hausmeisterei</p>
-    <div class="suche"><span>🔍</span><input type="search" id="suche" value="${esc(S.suche || '')}" placeholder="Suchen nach Top, Name, Ort oder Schaden …" autocomplete="off"></div>
+    <div class="such-zeile"><div class="suche"><span>🔍</span><input type="search" id="suche" value="${esc(S.suche || '')}" placeholder="Suchen nach Top, Name, Ort oder Schaden …" autocomplete="off"></div>${erfolgeHtml()}</div>
     <div class="kacheln">${Object.keys(KACHELN).map(kachel).join('')}</div>
     <div id="mappe" class="mappe f-${S.suche ? 'suche' : (KACHELN[S.filter] ? S.filter : 'offen')}">${mappeHtml()}</div>`;
+}
+
+// ---------- Erfolgsbanner: von MelderInnen abgeschlossene Fälle ----------
+const ERFOLG_SPRUECHE = ['Der Fall ist abgeschlossen', 'Case closed', 'Hat sich erledigt', 'Wieder einer weniger', 'Die Akte ist geschlossen',
+  'Mission erfüllt', 'Haken dran', 'Läuft wieder', 'Problem gelöst', 'Alles wieder im Lot', 'Ende gut, alles gut', 'Geschafft!',
+  'Der Kas is bissn', 'Feierabend für diesen Fall', 'Ein Problem weniger im Haus', 'Erledigt und abgehakt', 'Das Haus sagt danke',
+  'Und wieder läuft’s', 'Schaden behoben', 'Daumen hoch, Team'];
+const spruchFuer = id => ERFOLG_SPRUECHE[[...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % ERFOLG_SPRUECHE.length];
+const vorWann = t => { const min = (DB.jetzt() - t) / 60000, tage = Math.round(min / 1440); return min < 60 ? 'gerade eben' : min < 1440 ? `vor ${Math.round(min / 60)} Std.` : `vor ${tage} ${tage === 1 ? 'Tag' : 'Tagen'}`; };
+function erfolgeHtml() {
+  if (S.modus !== 'hm' || !ich().hausmeisterei) return '';
+  const l = DB.erfolge(S.personId); if (!l.length) return '';
+  return `<div class="erfolge nodruck" id="erfolge" aria-live="polite">${l.map((m, i) => {
+    const p = DB.melder(m), a = DB.ansprech(m), top = DB.istTopOrt(m.ort) && p.tuer && p.tuer !== '–' ? ' · Top ' + p.tuer : '', notiz = m.abschluss.notiz;
+    return `<div class="erfolg ${S.gefeiert.has(m.id) ? '' : 'auf'}" data-a="erfolgoeffne" data-v="${m.id}" data-id="${m.id}" role="button" tabindex="0" title="Fall ansehen" style="--i:${i}">
+      <canvas class="funken" aria-hidden="true"></canvas>
+      <button type="button" class="erfolg-zu" data-a="erfolgweg" data-v="${m.id}" title="Wegklicken" aria-label="Banner wegklicken">✕</button>
+      <div class="erfolg-links"><span class="erfolg-nr">${m.id}</span><span class="erfolg-ort">${esc(m.ort + top)}</span></div>
+      <div class="erfolg-text"><strong class="erfolg-spruch">🎉 ${esc(spruchFuer(m.id))}</strong>
+        <span>${esc(m.abschluss.wer)} hat abgeschlossen · ${vorWann(m.abschluss.zeit)}</span>
+        ${a.name && a.name !== m.abschluss.wer && a.rolle !== 'Hausmeisterei' ? `<span>Ansprechperson: ${esc(a.name)}${a.rolle ? ' (' + esc(a.rolle) + ')' : ''}</span>` : ''}
+        <span class="erfolg-titel">${esc(m.titel)}${notiz ? ' · „' + esc(notiz.length > 70 ? notiz.slice(0, 68) + ' …' : notiz) + '“' : ''}</span></div></div>`; }).join('')}</div>`;
+}
+// Kleines Feuerwerk, wenn ein Banner zum ersten Mal erscheint (einmal je Banner und Seitenaufruf)
+function feiereErfolge() {
+  document.querySelectorAll('#erfolge .erfolg').forEach((b, i) => {
+    if (S.gefeiert.has(b.dataset.id)) return; S.gefeiert.add(b.dataset.id);
+    setTimeout(() => feuerwerk(b.querySelector('canvas.funken')), 180 + i * 260);
+  });
+}
+function feuerwerk(cv) {
+  if (!cv || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1; if (!r.width) return;
+  cv.width = r.width * k; cv.height = r.height * k; const c = cv.getContext('2d'); c.scale(k, k);
+  const farben = ['#ffd166', '#ff6b6b', '#4dd4ff', '#ffffff', '#ff9ff3', '#8affc1', '#ffb347', '#c3a6ff'], teile = [], raketen = [];
+  const STEIG = 320; // ms, die eine Rakete bis zum Knall braucht
+  // eine Rakete steigt vom unteren Rand auf und zerplatzt in einen Funkenregen in zwei Farben
+  const rakete = (x, y, start) => {
+    raketen.push({ x, y, start });
+    const n = 54 + (Math.random() * 16 | 0), f1 = farben[Math.random() * farben.length | 0], f2 = farben[Math.random() * farben.length | 0];
+    for (let i = 0; i < n; i++) {
+      const w = i / n * Math.PI * 2 + Math.random() * .25, v = 2.2 + Math.random() * 2.2;
+      teile.push({ x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v, start: start + STEIG, leben: 1100 + Math.random() * 700, farbe: i % 3 ? f1 : f2, r: 1.6 + Math.random() * 1.6, funkeln: Math.random() < .35 });
+    }
+  };
+  const B = r.width, H = r.height;
+  [[.2, .3, 0], [.62, .22, 300], [.86, .42, 620], [.4, .5, 940], [.74, .18, 1250]].forEach(([x, y, s]) => rakete(B * x, H * y, s));
+  const ort = (p, a) => { const s = a / 16, weg = 30 * (1 - Math.exp(-s / 30)); return [p.x + p.vx * weg, p.y + p.vy * weg + .0045 * s * s]; };
+  const t0 = performance.now();
+  const bild = t => {
+    const dt = t - t0; let lebt = false; c.clearRect(0, 0, B, H); c.lineCap = 'round';
+    for (const q of raketen) {
+      const a = dt - q.start; if (a < 0) { lebt = true; continue; } if (a > STEIG) continue; lebt = true;
+      const f = a / STEIG, y = H + 10 - (H + 10 - q.y) * (1 - Math.pow(1 - f, 2)), y0 = Math.min(H + 10, y + 26);
+      const g = c.createLinearGradient(q.x, y0, q.x, y); g.addColorStop(0, 'rgba(255,220,150,0)'); g.addColorStop(1, 'rgba(255,240,200,.95)');
+      c.strokeStyle = g; c.lineWidth = 2.2; c.beginPath(); c.moveTo(q.x, y0); c.lineTo(q.x, y); c.stroke();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(q.x, y, 2.4, 0, 7); c.fill();
+    }
+    for (const p of teile) {
+      const a = dt - p.start; if (a > p.leben) continue; lebt = true; if (a < 0) continue;
+      const f = 1 - a / p.leben, [x, y] = ort(p, a), [x0, y0] = ort(p, Math.max(0, a - 70));
+      const hell = p.funkeln && f < .6 ? (Math.sin(a / 35) > 0 ? 1 : .25) : 1;
+      c.globalAlpha = Math.max(0, f) * hell; c.strokeStyle = p.farbe; c.lineWidth = p.r * (.6 + f * .8);
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x, y); c.stroke();
+      if (a < 260) { c.globalAlpha = (1 - a / 260) * .5; c.fillStyle = p.farbe; c.beginPath(); c.arc(p.x, p.y, 18 * (1 - a / 260) + 4, 0, 7); c.fill(); }
+    }
+    c.globalAlpha = 1; if (lebt) requestAnimationFrame(bild); else c.clearRect(0, 0, B, H);
+  };
+  requestAnimationFrame(bild);
 }
 
 // ---------- Auswahl mehrerer Meldungen und Aktionsbox ----------
@@ -809,7 +880,7 @@ function zeichne() {
   const ansichten = { meine: ansichtMeine, neu: ansichtNeu, meldung: ansichtMeldung, dokument: ansichtDokument, alle: ansichtAlle, hvmelden: ansichtHvMelden, posteingang: ansichtPosteingang, erinnerungen: ansichtErinnerungen, bereich: ansichtBereich, raumteams: ansichtRaumteams, gewerke: ansichtGewerke };
   try { $('#content').innerHTML = (ansichten[S.ansicht] || ansichtMeine)(); }
   catch (e) { console.error(e); $('#content').innerHTML = '<div class="empty"><div class="empty-icon">🔄</div><strong>Die Seite ist nicht auf dem neuesten Stand.</strong><br>Bitte einmal mit Strg+F5 neu laden.<br><span class="hint">' + esc(e.message) + '</span></div>'; }
-  markiereAuswahl(); wachseAlle(true); document.querySelectorAll('.anfeld').forEach(anZeigen);
+  markiereAuswahl(); wachseAlle(true); document.querySelectorAll('.anfeld').forEach(anZeigen); feiereErfolge();
 }
 
 // ---------- Aktionen ----------
@@ -821,7 +892,8 @@ document.addEventListener('click', ev => {
   if (a === 'oeffne' && S.rueck && S.modus === 'hm' && S.ansicht === 'alle' && el.querySelector('.punkt')) { S.auswahl.has(v) ? S.auswahl.delete(v) : S.auswahl.add(v); markiereAuswahl(); zeichneNav(); return; }
   if (a === 'modus') { S.modus = v; S.entwurf = null; merkeUi(); gehe(v === 'hm' ? 'alle' : 'meine'); }
   else if (a === 'gehe') { if (v !== 'gewerke') S.rueck = null; S.entwurf = null; S.neuDateien = []; gehe(v); }
-  else if (a === 'oeffne') { const m = DB.meldung(v); if (m && S.modus === 'hm' && m.gesehenHm === false) { m.gesehenHm = true; sichern(); } gehe('meldung', v); }
+  else if (a === 'oeffne' || a === 'erfolgoeffne') { const m = DB.meldung(v); if (m && S.modus === 'hm' && (m.gesehenHm === false || (m.abschluss && !m.abschluss.gesehen))) { m.gesehenHm = true; if (m.abschluss) m.abschluss.gesehen = true; sichern(); } gehe('meldung', v); }
+  else if (a === 'erfolgweg') { const m = DB.meldung(v), b = el.closest('.erfolg'); if (m && m.abschluss && !m.abschluss.weg.includes(S.personId)) { m.abschluss.weg.push(S.personId); sichern(); } if (b) { b.classList.add('weg'); setTimeout(() => { const e = $('#erfolge'); if (e) e.outerHTML = erfolgeHtml(); else zeichne(); }, 280); } }
   else if (a === 'standwahl') zeigeStandMenue(el, v);
   else if (a === 'hmprio') { const m = DB.meldung(el.dataset.id), alt = m.dringlichkeit, neu = Number(v); if (alt !== neu) { DB.setzePrio(m, neu, alsHm()); DB.eintrag(m, alsHm(), 'hm', `Dringlichkeit geändert: ${DRINGLICHKEIT[alt].kurz} → ${DRINGLICHKEIT[neu].kurz}.`); sichern(); zeichne(); toast('Dringlichkeit: ' + DRINGLICHKEIT[neu].kurz); } }
   else if (a === 'hmstatus') { const m = DB.meldung(el.dataset.id); if (setzeStand(m, v)) { sichern(); zeichne(); toast('Stand: ' + STATUS[v]); } }
@@ -1094,13 +1166,13 @@ document.addEventListener('submit', async ev => {
     Object.assign(m, { titel: f.titel, beschreibung: f.beschreibung, ort: f.ort, dringlichkeit: m.prioGesperrt || !f.dringlichkeit ? m.dringlichkeit : Number(f.dringlichkeit), kontakt: f.kontakt });
     DB.eintrag(m, p.name, 'mieter', 'Meldung bearbeitet.' + (vorher.length ? '\n' + vorher.join('\n') : '')); toast('Änderungen gespeichert');
   } else if (art === 'erledigt' || (art === 'abfrage' && antwort === 'ja')) {
-    m.status = 'erledigt'; m.naechsteAbfrage = null;
+    DB.abschliessenDurchMelder(m, p, f.notiz);
     DB.eintrag(m, p.name, 'mieter', 'Als abgeschlossen markiert.' + (f.notiz ? '\n' + f.notiz : '')); toast('Als abgeschlossen markiert');
   } else if (art === 'abfrage') {
     m.abfrageTage = Number(f.tage); m.naechsteAbfrage = DB.jetzt() + m.abfrageTage * TAG;
     DB.eintrag(m, p.name, 'mieter', `Nachfrage beantwortet: noch offen. Nächste Nachfrage in ${m.abfrageTage / 7} Wochen.` + (f.notiz ? '\n' + f.notiz : '')); toast('Danke, wir fragen wieder nach');
   } else if (art === 'wiederauf') {
-    m.status = m.letzteHvAktion ? 'gemeldet' : 'neu'; m.naechsteAbfrage = DB.jetzt() + m.abfrageTage * TAG;
+    m.status = m.letzteHvAktion ? 'gemeldet' : 'neu'; m.naechsteAbfrage = DB.jetzt() + m.abfrageTage * TAG; m.abschluss = null;
     DB.eintrag(m, p.name, 'mieter', 'Meldung wieder geöffnet.\n' + f.notiz); toast('Meldung wieder geöffnet');
   } else if (art === 'nachricht') {
     const an = form.dataset.an, empf = DB.melder(m);

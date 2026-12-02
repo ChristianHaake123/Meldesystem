@@ -139,6 +139,14 @@ Die rechte Spalte besteht aus einzelnen Kacheln; alles speichert sofort, einen S
 - **Korrekturen an die HV** (falsche Top-Nummer, Problem überraschend gelöst) gehen als neue Email über „Nachricht an die Hausverwaltung“, mit derselben Ticketnummer.
 - Getönte Pillen haben jetzt auch aufgeklappt und im Dunkelmodus gut lesbare Schrift.
 
+## Abschluss durch MelderIn: Markierung und Erfolgsbanner (02.12.2026)
+
+- **Markierung:** Schließt die meldende Person ab (selbst oder über die Nachfrage „Ist es gelöst?“), trägt die Karte in der Liste eine grüne Marke „✓ Von MelderIn abgeschlossen“, bis jemand aus der Hausmeisterei die Meldung öffnet. Die Kachel „Abgeschlossen“ zeigt „✓ N neu“.
+- **Erfolgsbanner:** In „Alle Meldungen“ erscheinen rechts neben der Suche grüne Banner, mehrere untereinander (am Handy unter der Suche). Links groß die Ticketnummer und der Ort, daneben ein Spruch (20 Stück, fest je Meldung, z. B. „Case closed“, „Wieder einer weniger“, „Der Kas is bissn“), wer abgeschlossen hat und wann, die Ansprechperson (wenn nicht die Hausmeisterei), Titel und Anmerkung beim Abschluss. Beim ersten Erscheinen springen sie auf und es gibt ein kurzes Feuerwerk (nicht bei „Bewegung reduzieren“).
+- Ein Klick aufs Banner öffnet den Fall, das Kreuz rechts oben klickt es weg. Jede Person der Hausmeisterei bekommt jedes Banner und muss es selbst wegklicken; nach 3 Tagen verschwindet es von allein (`DB.erfolge()`, `DB.ERFOLG_TAGE`).
+- Wird die Meldung wieder geöffnet oder stellt die Hausmeisterei den Stand zurück, verschwinden Marke und Banner. Schließt die Hausmeisterei selbst ab, gibt es kein Banner.
+- In den Beispieldaten sind zwei Meldungen frisch abgeschlossen, damit man die Banner sieht (nach „Beispieldaten zurücksetzen“).
+
 ## Offen
 
 - Türnummern-Liste liegt in Nextcloud unter „09 Members Only“, Personen unter Kontakte.
