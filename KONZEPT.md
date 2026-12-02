@@ -146,6 +146,10 @@ Die rechte Spalte besteht aus einzelnen Kacheln; alles speichert sofort, einen S
 - Referenz-Emails für den Ton der Entwürfe folgen.
 - Altbestand an Meldungen (bisher per Email) folgt; bis dahin erfundene Beispiele.
 
+## Fragen fürs Hausmeistereitreffen
+
+- Automatisch die SAG informieren, wenn ein Fall abgeschlossen ist? Derzeit geht beim Abschließen nichts automatisch raus; die SAG erfährt es nur über „Nachricht an die Hausverwaltung“. (notiert 02.12.2026)
+
 ## Prototyp
 
 Ordner `prototyp/` (reines HTML/CSS/JS, kein Build):
