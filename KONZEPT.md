@@ -18,7 +18,7 @@ Alle Interaktionen werden mit Datum und Uhrzeit im Verlauf der Meldung gespeiche
 - Umschalter „Meine Meldungen | Hausmeisterei“ oben in der linken Leiste, nur für die Hausmeisterei sichtbar.
 - Dringlichkeit in 3 Stufen: 1. dringend · 2. sollte bald erledigt werden · 3. hat Zeit, darf aber nicht vergessen werden.
 - Matrix als Kontaktweg schon beim Melden wählbar; der Versand über Matrix kommt später.
-- Ticketnummern: `TH-JJJJ-0001`.
+- Ticketnummern (vorläufig, Vorschlag aus der Hausmeisterei vom 02.12.2026): Top der meldenden Person, Jahr, laufende Nummer im Jahr, z. B. `07-2026-052`. Ohne Top `00`, die Nummer beginnt jedes Jahr mit 001. Ältere Stände im Format `TH-JJJJ-0001` werden beim Laden umgestellt, auch in Texten und Emails.
 - Erst Prototyp mit erfundenen Daten, dann Anbindung.
 
 ## Ergänzt am 29.11.2026 (zweite Runde)
@@ -130,6 +130,14 @@ Die rechte Spalte besteht aus einzelnen Kacheln; alles speichert sofort, einen S
 - **Textfelder** haben nie Scrollbalken: Sie wachsen weich animiert mit dem Text (`wachse()` in `app.js`).
 - **Verlauf:** Datum (fett, mit Wochentag) und Uhrzeit stehen als eigene Marke vor jedem Eintrag.
 - **Zusammenfassung des Verlaufs** (Knopf „✨ Zusammenfassung“ beim Verlauf und im Plus): erzeugt einen Text mit aktuellem Stand, den wichtigsten Einträgen und dem nächsten Schritt, kurz oder ausführlich. Der Text ist frei änderbar, lässt sich kopieren, als Textdatei speichern oder als PDF drucken und an eine oder mehrere Personen weiterleiten: Personen aus dem Haus per Matrix oder Email, weitere Email-Adressen frei eintragbar. Die Weiterleitung steht im Verlauf. Sie erscheint als gestaltetes Blatt im Stil des Fensters „Hausmeister machen das“: Kopf in der Farbe der Dringlichkeit mit Stand, Kacheln für Ort, MelderIn, Ansprechperson und HV-Nummer, kleiner Zeitstrahl, hervorgehobener nächster Schritt. Jeder Text darin ist direkt anklickbar und änderbar, einzelne Einträge lassen sich herausnehmen; Export und Weiterleitung nehmen den Stand des Blatts. Inhaltlich nimmt sie Bezug auf den Text der Emails und Nachrichten (ohne Anrede, Gruß und Ticketblock), auf die Reaktionen darauf (wer nach wie vielen Tagen was geantwortet hat, oder dass noch keine Reaktion da ist) und auf Gesprächsprotokolle. Oben steht eine Quintessenz in wenigen Sätzen: was gemeldet wurde, was die HV weiß und zuletzt gesagt hat, letztes Telefonat, letzte Nachricht der meldenden Person und woran es gerade hängt. Ist ein Telefonat neuer als die letzte Nachricht der HV, gilt es als letzter Stand. Im Prototyp ist die Zusammenfassung aus den Daten zusammengesetzt (`KI.zusDaten` in `ki.js`); in der echten App schreibt sie das Sprachmodell.
+
+## Bearbeiten nach der Meldung an die HV (02.12.2026)
+
+- **MieterInnen** können ihre Meldung nur bearbeiten, solange sie offen und noch nicht an die Hausverwaltung gemeldet ist (`DB.bearbeitbar()`). Die frühere Fassung von Titel, Beschreibung und Ort steht danach im Verlauf. Ist die Meldung an die HV raus, steht statt „Meldung bearbeiten“ ein Hinweis mit Schloss.
+- **Notiz an die Hausmeisterei:** grüne Pille in der Karte „Kontakt zur Hausmeisterei“ (vorher ein Nachrichten-Kästchen). Ein Klick klappt animiert ein Textfeld auf, das mitwächst. Die Notiz steht mit ihrem Text direkt im Verlauf. Auch im Plus des Verlaufs.
+- **Hausmeisterei** kann die Beschreibung weiter präzisieren. Ist die Meldung schon an die HV gemeldet, weist das Bearbeitungsfeld darauf hin, dass die HV noch die frühere Fassung hat und Wichtiges per „Nachricht an die Hausverwaltung“ nachgereicht wird.
+- **Korrekturen an die HV** (falsche Top-Nummer, Problem überraschend gelöst) gehen als neue Email über „Nachricht an die Hausverwaltung“, mit derselben Ticketnummer.
+- Getönte Pillen haben jetzt auch aufgeklappt und im Dunkelmodus gut lesbare Schrift.
 
 ## Offen
 

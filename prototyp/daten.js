@@ -46,6 +46,13 @@ function gewerkVorschlag(text) {
 
 const KARLSSON ={ id: 'p5', name: 'Karlsson vom Dach', tuer: '51', email: 'karlsson@example.org', tel: '0660 000 00 05', matrix: '@karlsson:treibhaus', hausmeisterei: false };
 
+// Ticketnummer (vorläufiges Format): Top der meldenden Person, Jahr, laufende Nummer im Jahr, z. B. 07-2026-052.
+// Top zweistellig (ohne Top „00“), laufende Nummer dreistellig, beginnt jedes Jahr wieder mit 001.
+const TICKET_MUSTER = /\b\d{2,3}-\d{4}-\d{3,}\b/g;
+function ticketNr(tuer, jahr, nr) { const t = String(tuer || '').trim(); return `${/^\d+$/.test(t) ? t.padStart(2, '0') : '00'}-${jahr}-${String(nr).padStart(3, '0')}`; }
+// nächste freie laufende Nummer im Jahr (zählt auch Nummern im alten Format TH-JJJJ-0001 mit)
+function naechsteTicketNr(meldungen, jahr) { return 1 + Math.max(0, ...meldungen.map(m => { const x = /(\d{4})-(\d+)$/.exec(m.id); return x && Number(x[1]) === jahr ? Number(x[2]) : 0; })); }
+
 function startDaten() {
   const jetzt = Date.now();
   const vor = (tage, stunden = 0) => jetzt - tage * TAG - stunden * 3600000;
@@ -53,7 +60,6 @@ function startDaten() {
   const basis = { abfrageTage: 14, hvErinnerungTage: 7, hvErinnerungPause: false, hvNr: '', anhaenge: [], abfrageGesendetFuer: null };
   const d = {
     zeitVersatz: 0,
-    zaehler: 6,
     dokZaehler: 10,
     einstellungen: { hvName: 'Hausverwaltung (Platzhalter)', hvEmail: hv, absender: hm },
     personen: [
@@ -64,17 +70,17 @@ function startDaten() {
       KARLSSON,
     ],
     dokumente: [
-      { id: 'd1', art: 'email', zeit: vor(8), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: TH-2026-0001', anhaenge: ['a1'],
-        text: 'Sehr geehrte Damen und Herren,\n\nim Namen der Hausmeisterei der Baugruppe Treibhaus Donaufeld melden wir folgenden Schaden:\n\nTicket TH-2026-0001\nBetrifft: Heizung im Wohnzimmer bleibt kalt\nOrt: Wohnung, Top 7\n\nDer Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm.\n\nVielen Dank und freundliche Grüße\nJonas Muster\nHausmeisterei Treibhaus Donaufeld' },
-      { id: 'd2', art: 'email', zeit: vor(19), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: TH-2026-0002', anhaenge: [],
-        text: 'Sehr geehrte Damen und Herren,\n\nwir melden folgenden Schaden:\n\nTicket TH-2026-0002\nBetrifft: Wasserhahn in der Küche tropft\nOrt: Wohnung, Top 21\n\nVielen Dank und freundliche Grüße\nTheo Vorlage\nHausmeisterei Treibhaus Donaufeld' },
-      { id: 'd3', art: 'email', zeit: vor(12), von: hv, an: hm, betreff: 'AW: Schadensmeldung Treibhaus Donaufeld: TH-2026-0002', anhaenge: [],
-        text: 'Sehr geehrte Hausmeisterei,\n\nzu TH-2026-0002: Der Installateur ist beauftragt und meldet sich wegen eines Termins. Unsere Vorgangsnummer: HV-48213\n\nMit freundlichen Grüßen\nIhre Hausverwaltung' },
-      { id: 'd4', art: 'nachricht', zeit: vor(11), von: 'Theo Vorlage (Hausmeisterei)', an: 'Aylin Probe', betreff: 'Nachricht zu TH-2026-0002', anhaenge: [],
+      { id: 'd1', art: 'email', zeit: vor(8), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: 07-2026-001', anhaenge: ['a1'],
+        text: 'Sehr geehrte Damen und Herren,\n\nim Namen der Hausmeisterei der Baugruppe Treibhaus Donaufeld melden wir folgenden Schaden:\n\nTicket 07-2026-001\nBetrifft: Heizung im Wohnzimmer bleibt kalt\nOrt: Wohnung, Top 7\n\nDer Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm.\n\nVielen Dank und freundliche Grüße\nJonas Muster\nHausmeisterei Treibhaus Donaufeld' },
+      { id: 'd2', art: 'email', zeit: vor(19), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: 21-2026-002', anhaenge: [],
+        text: 'Sehr geehrte Damen und Herren,\n\nwir melden folgenden Schaden:\n\nTicket 21-2026-002\nBetrifft: Wasserhahn in der Küche tropft\nOrt: Wohnung, Top 21\n\nVielen Dank und freundliche Grüße\nTheo Vorlage\nHausmeisterei Treibhaus Donaufeld' },
+      { id: 'd3', art: 'email', zeit: vor(12), von: hv, an: hm, betreff: 'AW: Schadensmeldung Treibhaus Donaufeld: 21-2026-002', anhaenge: [],
+        text: 'Sehr geehrte Hausmeisterei,\n\nzu 21-2026-002: Der Installateur ist beauftragt und meldet sich wegen eines Termins. Unsere Vorgangsnummer: HV-48213\n\nMit freundlichen Grüßen\nIhre Hausverwaltung' },
+      { id: 'd4', art: 'nachricht', zeit: vor(11), von: 'Theo Vorlage (Hausmeisterei)', an: 'Aylin Probe', betreff: 'Nachricht zu 21-2026-002', anhaenge: [],
         text: 'Hallo Aylin,\n\ndie Hausverwaltung hat einen Installateur beauftragt. Er meldet sich bei Dir wegen eines Termins.\n\nLiebe Grüße\nTheo (Hausmeisterei)' },
     ],
     meldungen: [
-      { ...basis, id: 'TH-2026-0001', personId: 'p1', titel: 'Heizung im Wohnzimmer bleibt kalt',
+      { ...basis, id: '07-2026-001', personId: 'p1', titel: 'Heizung im Wohnzimmer bleibt kalt',
         beschreibung: 'Der Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm, die anderen funktionieren. Entlüften hat nichts gebracht.',
         ort: 'Wohnung', dringlichkeit: 1, kontakt: ['matrix'], status: 'gemeldet',
         erstellt: vor(9), naechsteAbfrage: vor(9) + 14 * TAG, letzteHvAktion: vor(8),
@@ -83,7 +89,7 @@ function startDaten() {
           { zeit: vor(9), wer: 'Mira Beispiel', art: 'mieter', text: 'Meldung erstellt, 1 Datei angehängt.' },
           { zeit: vor(8), wer: 'Jonas Muster (Hausmeisterei)', art: 'hm', text: 'Per Email an die Hausverwaltung gemeldet.', dok: 'd1' },
         ] },
-      { ...basis, id: 'TH-2026-0002', personId: 'p3', titel: 'Wasserhahn in der Küche tropft',
+      { ...basis, id: '21-2026-002', personId: 'p3', titel: 'Wasserhahn in der Küche tropft',
         beschreibung: 'Der Wasserhahn tropft dauerhaft, auch wenn er fest zugedreht ist.',
         ort: 'Wohnung', dringlichkeit: 3, kontakt: ['email'], status: 'gemeldet', hvNr: 'HV-48213',
         erstellt: vor(20), naechsteAbfrage: vor(6), letzteHvAktion: vor(12),
@@ -93,18 +99,18 @@ function startDaten() {
           { zeit: vor(12), wer: 'Hausverwaltung', art: 'hv', text: 'Der Installateur ist beauftragt und meldet sich wegen eines Termins.\nVorgangsnummer der HV: HV-48213', dok: 'd3' },
           { zeit: vor(11), wer: 'Theo Vorlage (Hausmeisterei)', art: 'hm', text: 'Nachricht an Aylin gesendet.', dok: 'd4' },
         ] },
-      { ...basis, id: 'TH-2026-0003', personId: 'p1', titel: 'Licht vor Top 7 flackert',
+      { ...basis, id: '07-2026-003', personId: 'p1', titel: 'Licht vor Top 7 flackert',
         beschreibung: 'Die Deckenlampe vor Top 7 flackert und geht manchmal ganz aus.',
         ort: 'Gang Stiege', dringlichkeit: 2, kontakt: ['matrix'], status: 'neu',
         erstellt: vor(1, 3), naechsteAbfrage: vor(1, 3) + 14 * TAG, letzteHvAktion: null,
         anhaenge: [{ id: 'a2', name: 'lampe-gang.jpg', typ: 'image/svg+xml', groesse: 51000, daten: beispielBild('Beispielfoto: Lampe im Gang', '#45508a'), von: 'Mira Beispiel', zeit: vor(1, 3) }],
         verlauf: [{ zeit: vor(1, 3), wer: 'Mira Beispiel', art: 'mieter', text: 'Meldung erstellt, 1 Datei angehängt.' }] },
-      { ...basis, id: 'TH-2026-0004', personId: 'p4', titel: 'Tür zum Fahrradkeller schließt nicht',
+      { ...basis, id: '35-2026-004', personId: 'p4', titel: 'Tür zum Fahrradkeller schließt nicht',
         beschreibung: 'Die Tür fällt nicht mehr ins Schloss und steht nachts offen.',
         ort: 'Fahrradkeller', dringlichkeit: 1, kontakt: ['email', 'matrix'], status: 'neu',
         erstellt: vor(0, 5), naechsteAbfrage: vor(0, 5) + 14 * TAG, letzteHvAktion: null,
         verlauf: [{ zeit: vor(0, 5), wer: 'Theo Vorlage', art: 'mieter', text: 'Meldung erstellt.' }] },
-      { ...basis, id: 'TH-2026-0005', personId: 'p3', titel: 'Saunaofen heizt nicht auf',
+      { ...basis, id: '21-2026-005', personId: 'p3', titel: 'Saunaofen heizt nicht auf',
         beschreibung: 'Der Ofen bleibt lauwarm, die Kontrolllampe blinkt.',
         ort: 'Sauna', dringlichkeit: 2, kontakt: ['email'], status: 'erledigt', hvNr: 'HV-47990',
         erstellt: vor(40), naechsteAbfrage: null, letzteHvAktion: vor(33),
@@ -117,7 +123,7 @@ function startDaten() {
     ],
     hvPost: [
       { id: 'm1', von: hv, betreff: 'AW: Schadensmeldungen Treibhaus Donaufeld', zeit: vor(0, 2), verarbeitet: false,
-        text: 'Sehr geehrte Hausmeisterei,\n\nvielen Dank für Ihre Meldungen.\n\nZu TH-2026-0001 (Heizung): Wir haben die Firma für Heizungstechnik beauftragt. Der Techniker meldet sich telefonisch bei der Mieterin. Unsere Vorgangsnummer: HV-48377\n\nZu TH-2026-0002 (Wasserhahn): Der Installateur kommt am kommenden Dienstag zwischen 8 und 10 Uhr. Unsere Vorgangsnummer: HV-48213\n\nMit freundlichen Grüßen\nIhre Hausverwaltung' },
+        text: 'Sehr geehrte Hausmeisterei,\n\nvielen Dank für Ihre Meldungen.\n\nZu 07-2026-001 (Heizung): Wir haben die Firma für Heizungstechnik beauftragt. Der Techniker meldet sich telefonisch bei der Mieterin. Unsere Vorgangsnummer: HV-48377\n\nZu 21-2026-002 (Wasserhahn): Der Installateur kommt am kommenden Dienstag zwischen 8 und 10 Uhr. Unsere Vorgangsnummer: HV-48213\n\nMit freundlichen Grüßen\nIhre Hausverwaltung' },
     ],
   };
   if (typeof mehrBeispiele === 'function') mehrBeispiele(d); // weitere erfundene Meldungen aus beispiele.js (zusammen 50)
@@ -135,7 +141,15 @@ const DB = {
   },
   // Bringt ältere gespeicherte Stände auf den aktuellen Aufbau (läuft bei jedem Laden, ändert nur bei Bedarf)
   nachziehen() {
-    const d = this.d; let neu = false;
+    // Ticketnummern im alten Format TH-JJJJ-0001 auf Top-Jahr-Nummer umstellen, auch in allen Texten und Emails
+    let umgestellt = false;
+    if (this.d.meldungen.some(m => /^TH-\d{4}-\d+$/.test(m.id))) {
+      const um = {};
+      for (const m of this.d.meldungen) { const x = /^TH-(\d{4})-(\d+)$/.exec(m.id); if (x) um[m.id] = ticketNr(this.melder(m).tuer, Number(x[1]), Number(x[2])); }
+      this.d = JSON.parse(JSON.stringify(this.d).replace(/TH-\d{4}-\d{4,}/g, x => um[x] || x));
+      umgestellt = true;
+    }
+    const d = this.d; let neu = umgestellt;
     // Top-Nummern sind reine Zahlen: ältere Beispielstände mit „1/07“ umstellen, auch in Texten
     const neuTop = { p1: '7', p2: '14', p3: '21', p4: '35' };
     (typeof BEISPIEL_PERSONEN !== 'undefined' ? BEISPIEL_PERSONEN : []).forEach(([, top], i) => { neuTop['p' + (i + 6)] = top; });
@@ -256,7 +270,7 @@ const DB = {
       if (gelb) vermerk += ' In der Liste gelb markiert, deshalb als dringend übernommen.';
       if (erledigt) vermerk += ' In der Liste als erledigt gekennzeichnet.';
       const m = {
-        id: 'TH-' + new Date(jetzt).getFullYear() + '-' + String(this.d.zaehler++).padStart(4, '0'),
+        id: ticketNr(e.top, new Date(jetzt).getFullYear(), naechsteTicketNr(this.d.meldungen, new Date(jetzt).getFullYear())),
         personId: ids[0] || 'aghaus', mitIds: ids.slice(1), name: e.top && !namen.length ? `Top ${e.top} (niemand zugeordnet)` : '', tuer: e.top ? String(e.top) : '',
         titel: kurz(text), beschreibung: text, ort: e.top ? 'Wohnung' : e.ort, dringlichkeit: gelb ? 1 : 2, kontakt: ['email'],
         status: erledigt ? 'erledigt' : 'neu', hvNr: '', erstellt: jetzt, abfrageTage: 14, naechsteAbfrage: erledigt ? null : jetzt + 14 * TAG, abfrageGesendetFuer: null,
@@ -312,7 +326,7 @@ const DB = {
 
   neueMeldung(person, f, anhaenge) {
     const jetzt = this.jetzt();
-    const id = 'TH-' + new Date(jetzt).getFullYear() + '-' + String(this.d.zaehler++).padStart(4, '0');
+    const jahr = new Date(jetzt).getFullYear(), id = ticketNr(f.tuer || person.tuer, jahr, naechsteTicketNr(this.d.meldungen, jahr));
     const m = {
       id, personId: person.id, name: (f.name || '').trim(), tuer: (f.tuer || '').trim(), titel: f.titel, beschreibung: f.beschreibung, ort: f.ort,
       dringlichkeit: Number(f.dringlichkeit), kontakt: f.kontakt, status: 'neu', hvNr: '',
@@ -357,6 +371,8 @@ const DB = {
     return l;
   },
   // Erinnern lässt sich erst, nachdem wirklich eine Nachricht an die Hausverwaltung gegangen ist
+  // MieterInnen können ihre Meldung nur bearbeiten, solange sie offen und noch nicht an die Hausverwaltung gemeldet ist
+  bearbeitbar(m) { return m.status !== 'erledigt' && !this.hvNachrichtRaus(m); },
   hvNachrichtRaus(m) { return m.verlauf.some(v => v.art === 'hm' && /an die Hausverwaltung (gemeldet|gesendet)/.test(v.text)); },
   // Erinnerungen für die Hausmeisterei: gemeldet, aber seit X Tagen nichts von der HV
   faelligeHvErinnerungen() {

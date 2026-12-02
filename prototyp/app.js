@@ -260,6 +260,7 @@ function ansichtMeldung() {
     <div class="card"><div class="beschreibung"><div class="row spread"><span class="beschr-titel">📝 Beschreibung</span>${hm ? '<button type="button" class="btn small nodruck" data-a="beschrbearbeiten">✏️ Bearbeiten</button>' : ''}</div>
         <div class="beschr-text">${esc(m.beschreibung)}</div>
         ${hm ? `<form data-f="beschreibung" data-id="${m.id}" hidden><textarea name="text" required>${esc(m.beschreibung)}</textarea>
+          ${DB.hvNachrichtRaus(m) ? '<p class="hint">ℹ️ Die Hausverwaltung hat noch die frühere Fassung. Wichtige Änderungen bitte über „Nachricht an die Hausverwaltung“ nachreichen.</p>' : ''}
           <div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" class="btn small" data-a="beschrbearbeiten">Abbrechen</button><button class="btn small primary">Speichern</button></div></form>` : ''}</div>
       <div class="meta">
         <div><span>Gemeldet von</span>${esc(p.name)} · Top ${esc(p.tuer)}</div>
@@ -340,13 +341,16 @@ function ansichtMeldung() {
           <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary">Eintragen</button></div></form></details></div>`;
   } else if (meins) {
     if (offen) {
+      const gesperrt = !DB.bearbeitbar(m);
       h += `<form class="card ask" id="m-erledigt" data-f="erledigt" data-id="${m.id}"><div class="ask-kopf">✅ <strong>Ist das Problem gelöst?</strong></div>
           <textarea name="notiz" placeholder="Anmerkung für die Hausmeisterei (optional)"></textarea>
           <button class="btn primary" style="margin-top:8px">Als abgeschlossen markieren</button></form>
-        <form class="card" id="m-nachricht" data-f="nachricht" data-id="${m.id}" data-an="hm"><strong>Nachricht an die Hausmeisterei</strong>
-          <textarea name="text" required placeholder="Rückfrage oder Ergänzung"></textarea>
-          <button class="btn" style="margin-top:8px">Senden</button></form>
-        ${eigen ? `<details class="card"><summary><strong>Meldung bearbeiten</strong></summary>
+        <div class="card karte" id="m-komm"><div class="karten-titel">💬 Kontakt zur Hausmeisterei</div>
+          <details class="klapp ton-gruen notiz" id="m-nachricht"><summary class="btn">📝 Notiz an die Hausmeisterei</summary>
+            <form data-f="nachricht" data-id="${m.id}" data-an="hm"><textarea name="text" required placeholder="Ergänzung oder Rückfrage, z. B. „Der Fleck ist seit gestern größer geworden.“"></textarea>
+            <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary">Notiz senden</button></div></form></details>
+          ${eigen && gesperrt ? '<p class="hint gesperrt">🔒 Die Meldung ist schon an die Hausverwaltung gemeldet und lässt sich nicht mehr bearbeiten. Ergänzungen bitte als Notiz an die Hausmeisterei.</p>' : ''}</div>
+        ${eigen && !gesperrt ? `<details class="card" id="m-bearbeiten"><summary><strong>Meldung bearbeiten</strong></summary>
           <form data-f="bearbeiten" data-id="${m.id}">${formularFelder(m, p)}<button class="btn primary" style="margin-top:14px">Änderungen speichern</button></form></details>` : ''}
         <div class="card"><strong>Nachfragen</strong><p class="hint">Wir fragen alle ${m.abfrageTage / 7} Wochen per Email nach, ob das Problem gelöst ist. Nächste Nachfrage: ${m.naechsteAbfrage ? datum(m.naechsteAbfrage) : '–'}</p></div>`;
     } else {
@@ -361,7 +365,7 @@ function ansichtMeldung() {
 function plusPunkt(m, p, hm, meins, offen) {
   const wahl = hm
     ? [['k-melder', '💬', 'Nachricht an ' + DB.vorname(p)], ['k-hv', '✉️', 'Nachricht an die Hausverwaltung'], ['k-weitere', '📨', 'Nachricht an weitere Person'], ['k-tel', '📞', 'Gespräch eintragen'], ['massnahme', '🧰', 'Hausmeister machen das'], ['datei', '📎', 'Datei oder Foto hochladen'], ['zusammen', '✨', 'Verlauf zusammenfassen und weiterleiten'], offen ? ['fertig', '✅', 'Als abgeschlossen markieren'] : null]
-    : meins && offen ? [['m-nachricht', '💬', 'Nachricht an die Hausmeisterei'], ['datei', '📎', 'Datei oder Foto hochladen'], ['m-erledigt', '✅', 'Das Problem ist gelöst']] : [];
+    : meins && offen ? [['m-nachricht', '📝', 'Notiz an die Hausmeisterei'], ['datei', '📎', 'Datei oder Foto hochladen'], ['m-erledigt', '✅', 'Das Problem ist gelöst']] : [];
   const liste = wahl.filter(Boolean); if (!liste.length) return '';
   return `<li class="plus-li nodruck"><button type="button" class="plus" data-a="plus" aria-expanded="false" aria-label="Nächste Aktion wählen"><span>+</span></button><span class="plus-text">Nächste Aktion</span>
     <div class="plus-menue" hidden>${liste.map(([ziel, icon, text]) => `<button type="button" data-a="plusgeh" data-v="${ziel}" data-id="${m.id}"><span>${icon}</span>${esc(text)}</button>`).join('')}</div></li>`;
@@ -738,10 +742,10 @@ function ansichtHvMelden() {
 function analysiere(mail) {
   const treffer = [];
   for (const absatz of mail.text.split(/\n\s*\n/)) {
-    const ids = absatz.match(/TH-\d{4}-\d{4}/g); if (!ids) continue;
+    const ids = absatz.match(TICKET_MUSTER); if (!ids) continue;
     const hv = absatz.match(/(?:Vorgangs|Ticket|Auftrags|Bearbeitungs)(?:nummer|nr\.?)\s*:?\s*([A-Z]{1,5}[-\/ ]?\d{3,}|\d{4,})/i);
     for (const id of new Set(ids)) if (DB.meldung(id)) {
-      const info = absatz.replace(/\s*(?:Unsere\s+)?(?:Vorgangs|Ticket|Auftrags|Bearbeitungs)(?:nummer|nr\.?)\s*:?\s*\S+/i, '').replace(/^Zu\s+TH-\d{4}-\d{4}\s*(\([^)]*\))?\s*:?\s*/i, '').trim();
+      const info = absatz.replace(/\s*(?:Unsere\s+)?(?:Vorgangs|Ticket|Auftrags|Bearbeitungs)(?:nummer|nr\.?)\s*:?\s*\S+/i, '').replace(/^Zu\s+\d{2,3}-\d{4}-\d{3,}\s*(\([^)]*\))?\s*:?\s*/i, '').trim();
       treffer.push({ id, hvNr: hv ? hv[1] : '', info });
     }
   }
@@ -1085,8 +1089,10 @@ document.addEventListener('submit', async ev => {
     $('#hinweis-text').innerHTML = `Deine Meldung <strong>${neu.id}</strong> ist bei den HausmeisterInnen angekommen. Sie kümmern sich darum und geben sie bei Bedarf an die Hausverwaltung weiter.<br><br>Den Stand siehst Du jederzeit unter „Meine Meldungen“.`;
     $('#hinweis').showModal(); return; }
   if (art === 'bearbeiten') {
+    if (!DB.bearbeitbar(m)) { zeichne(); return toast('Schon an die Hausverwaltung gemeldet, Bearbeiten ist nicht mehr möglich'); }
+    const vorher = [['Titel', m.titel, f.titel], ['Beschreibung', m.beschreibung, f.beschreibung], ['Ort', m.ort, f.ort]].filter(([, a, b]) => String(a).trim() !== String(b).trim()).map(([n, a]) => `${n} vorher: ${a}`);
     Object.assign(m, { titel: f.titel, beschreibung: f.beschreibung, ort: f.ort, dringlichkeit: m.prioGesperrt || !f.dringlichkeit ? m.dringlichkeit : Number(f.dringlichkeit), kontakt: f.kontakt });
-    DB.eintrag(m, p.name, 'mieter', 'Meldung bearbeitet.'); toast('Änderungen gespeichert');
+    DB.eintrag(m, p.name, 'mieter', 'Meldung bearbeitet.' + (vorher.length ? '\n' + vorher.join('\n') : '')); toast('Änderungen gespeichert');
   } else if (art === 'erledigt' || (art === 'abfrage' && antwort === 'ja')) {
     m.status = 'erledigt'; m.naechsteAbfrage = null;
     DB.eintrag(m, p.name, 'mieter', 'Als abgeschlossen markiert.' + (f.notiz ? '\n' + f.notiz : '')); toast('Als abgeschlossen markiert');
@@ -1098,7 +1104,7 @@ document.addEventListener('submit', async ev => {
     DB.eintrag(m, p.name, 'mieter', 'Meldung wieder geöffnet.\n' + f.notiz); toast('Meldung wieder geöffnet');
   } else if (art === 'nachricht') {
     const an = form.dataset.an, empf = DB.melder(m);
-    if (an === 'hm') DB.eintrag(m, p.name, 'mieter', 'Nachricht an die Hausmeisterei gesendet.', DB.neuesDokument({ art: 'nachricht', von: p.name, an: 'Hausmeisterei', betreff: 'Nachricht zu ' + m.id, text: f.text }));
+    if (an === 'hm') { DB.eintrag(m, p.name, 'mieter', 'Notiz an die Hausmeisterei:\n' + f.text.trim()); sichern(); zeichne(); return toast('Notiz an die Hausmeisterei gesendet'); }
     else if (an === 'mieter') {
       const tm = DB.raumteam(m.ort), rt = tm && DB.teamPerson(tm.id), ziele = f.empf === 'rt' ? [rt] : f.empf === 'beide' ? [empf, rt] : [empf];
       for (const z of ziele.filter(Boolean)) DB.eintrag(m, alsHm(), 'hm', `Nachricht an ${DB.vorname(z)} gesendet${z === empf ? ` (per ${versandWege(m).join(' und ')})` : ` (Ansprechpartner ${tm.id})`}.`, DB.neuesDokument({ art: 'nachricht', von: alsHm(), an: z.name, betreff: 'Nachricht zu ' + m.id + ': ' + m.titel, text: f.text }));

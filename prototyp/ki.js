@@ -71,7 +71,7 @@ const KI = {
     const ende = /^(Mit freundlichen|Vielen Dank|Liebe Grüße|Freundliche Grüße|Beste Grüße|Ihre Hausverwaltung|Deine Hausmeisterei)/;
     const zeilen = [];
     for (const z of String(text || '').split('\n').map(x => x.trim())) { if (!z) continue; if (ende.test(z)) break; if (!raus.test(z)) zeilen.push(z.replace(/\s*(Unsere\s+)?Vorgangsnummer( der HV)?\s*:\s*\S+\.?/i, '').replace(/^📞 Gespräch mit [^:]*:\s*/, '').trim()); }
-    let s = zeilen.filter(Boolean).join(' ').replace(/\s+/g, ' ').replace(/^zu TH-\d{4}-\d{4}\s*(\([^)]*\))?\s*:\s*/i, '').trim();
+    let s = zeilen.filter(Boolean).join(' ').replace(/\s+/g, ' ').replace(/^zu \d{2,3}-\d{4}-\d{3,}\s*(\([^)]*\))?\s*:\s*/i, '').trim();
     s = s.charAt(0).toUpperCase() + s.slice(1);
     if (s.length > max) { const kurz = s.slice(0, max), punkt = kurz.lastIndexOf('. '); s = punkt > 80 ? kurz.slice(0, punkt + 1) : kurz.replace(/ [^ ]*$/, '') + ' …'; }
     return s;

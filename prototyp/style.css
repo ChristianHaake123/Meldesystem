@@ -786,3 +786,12 @@ textarea { overflow: hidden; resize: none; transition: height .2s ease; }
 /* ---------- An HV melden: Einleitung eingerückt, Knöpfe darunter ---------- */
 .hv-einleitung { padding-left: 18px; }
 .hv-wahlknoepfe { margin: 0 0 18px; padding-left: 18px; }
+
+/* ---------- Notiz an die Hausmeisterei (Sicht der MieterInnen) ---------- */
+.karte details.klapp.notiz[open] > form { animation: notizauf .3s cubic-bezier(.2, .8, .2, 1); transform-origin: top center; }
+@keyframes notizauf { from { opacity: 0; transform: translateY(-8px) scaleY(.9); } }
+.karte details.klapp.notiz textarea { min-height: 70px; }
+.hint.gesperrt { margin: 12px 2px 0; }
+@media (prefers-reduced-motion: reduce) { .karte details.klapp.notiz[open] > form { animation: none; } }
+/* getönte Pillen: Schrift immer in Textfarbe, auch aufgeklappt und im Dunkelmodus */
+.karte details.klapp[class*="ton-"] > summary { color: var(--text); }
