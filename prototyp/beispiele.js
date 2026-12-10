@@ -1,6 +1,86 @@
-// Weitere Beispieldaten, damit der Prototyp unter realen Bedingungen ausprobiert werden kann:
-// zusammen mit den fünf Meldungen aus daten.js sind es 50.
-// ALLE PERSONEN UND MELDUNGEN HIER SIND ERFUNDEN.
+// Beispieldaten, damit der Prototyp unter realen Bedingungen ausprobiert werden kann: 50 Meldungen.
+// ALLE PERSONEN, MELDUNGEN UND EMAILS HIER SIND ERFUNDEN.
+// Nur im Prototyp zum Ausprobieren. In der Fassung ohne Beispiele (Repo der Organisation, node fabs-export.js) fehlt diese Datei,
+// die App startet dann leer mit einer Platzhalter-Person (ANGEMELDET in daten.js).
+
+function beispielBild(text, farbe) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420"><rect width="640" height="420" fill="${farbe}"/><circle cx="520" cy="90" r="60" fill="rgba(255,255,255,.25)"/><rect x="80" y="150" width="300" height="190" rx="14" fill="rgba(255,255,255,.35)"/><text x="320" y="390" font-family="sans-serif" font-size="26" fill="#fff" text-anchor="middle">${text}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+const KARLSSON = { id: 'p5', name: 'Karlsson vom Dach', tuer: '51', email: 'karlsson@example.org', tel: '0660 000 00 05', matrix: '@karlsson:treibhaus', hausmeisterei: false };
+
+// Die fünf Grundbeispiele mit zwei Hausmeistern, Emails und einer Antwort der HV im Posteingang
+// (die Ticketnummern sind Platzhalter, startDaten() nummeriert am Ende nach Datum durch)
+function beispielStart(d) {
+  const jetzt = Date.now();
+  const vor = (tage, stunden = 0) => jetzt - tage * TAG - stunden * 3600000;
+  const hv = d.einstellungen.hvEmail, hm = d.einstellungen.absender;
+  const basis = { abfrageTage: 14, hvErinnerungTage: 7, hvErinnerungPause: false, hvNr: '', anhaenge: [], abfrageGesendetFuer: null };
+  d.personen.push(
+      { id: 'p1', name: 'Mira Beispiel', tuer: '7', email: 'mira@example.org', tel: '0660 000 00 01', matrix: '@mira:treibhaus', hausmeisterei: false },
+      { id: 'p2', name: 'Jonas Muster', tuer: '14', email: 'jonas@example.org', tel: '0660 000 00 02', matrix: '@jonas:treibhaus', hausmeisterei: true },
+      { id: 'p3', name: 'Aylin Probe', tuer: '21', email: 'aylin@example.org', tel: '0660 000 00 03', matrix: '@aylin:treibhaus', hausmeisterei: false },
+      { id: 'p4', name: 'Theo Vorlage', tuer: '35', email: 'theo@example.org', tel: '0660 000 00 04', matrix: '@theo:treibhaus', hausmeisterei: true },
+      KARLSSON,
+  );
+  d.dokumente.push(
+      { id: 'd1', art: 'email', zeit: vor(8), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: 07-2026-001', anhaenge: ['a1'],
+        text: 'Sehr geehrte Damen und Herren,\n\nim Namen der Hausmeisterei der Baugruppe Treibhaus Donaufeld melden wir folgenden Schaden:\n\nTicket 07-2026-001\nBetrifft: Heizung im Wohnzimmer bleibt kalt\nOrt: Wohnung, Top 7\n\nDer Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm.\n\nVielen Dank und freundliche Grüße\nJonas Muster\nHausmeisterei Treibhaus Donaufeld' },
+      { id: 'd2', art: 'email', zeit: vor(19), von: hm, an: hv, betreff: 'Schadensmeldung Treibhaus Donaufeld: 21-2026-002', anhaenge: [],
+        text: 'Sehr geehrte Damen und Herren,\n\nwir melden folgenden Schaden:\n\nTicket 21-2026-002\nBetrifft: Wasserhahn in der Küche tropft\nOrt: Wohnung, Top 21\n\nVielen Dank und freundliche Grüße\nTheo Vorlage\nHausmeisterei Treibhaus Donaufeld' },
+      { id: 'd3', art: 'email', zeit: vor(12), von: hv, an: hm, betreff: 'AW: Schadensmeldung Treibhaus Donaufeld: 21-2026-002', anhaenge: [],
+        text: 'Sehr geehrte Hausmeisterei,\n\nzu 21-2026-002: Der Installateur ist beauftragt und meldet sich wegen eines Termins. Unsere Vorgangsnummer: HV-48213\n\nMit freundlichen Grüßen\nIhre Hausverwaltung' },
+      { id: 'd4', art: 'nachricht', zeit: vor(11), von: 'Theo Vorlage (Hausmeisterei)', an: 'Aylin Probe', betreff: 'Nachricht zu 21-2026-002', anhaenge: [],
+        text: 'Hallo Aylin,\n\ndie Hausverwaltung hat einen Installateur beauftragt. Er meldet sich bei Dir wegen eines Termins.\n\nLiebe Grüße\nTheo (Hausmeisterei)' },
+  );
+  d.meldungen.push(
+      { ...basis, id: '07-2026-001', personId: 'p1', titel: 'Heizung im Wohnzimmer bleibt kalt',
+        beschreibung: 'Der Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm, die anderen funktionieren. Entlüften hat nichts gebracht.',
+        ort: 'Wohnung', dringlichkeit: 1, kontakt: ['matrix'], status: 'gemeldet',
+        erstellt: vor(9), naechsteAbfrage: vor(9) + 14 * TAG, letzteHvAktion: vor(8),
+        anhaenge: [{ id: 'a1', name: 'heizkoerper.jpg', typ: 'image/svg+xml', groesse: 48000, daten: beispielBild('Beispielfoto: Heizkörper', '#c2553f'), von: 'Mira Beispiel', zeit: vor(9) }],
+        verlauf: [
+          { zeit: vor(9), wer: 'Mira Beispiel', art: 'mieter', text: 'Meldung erstellt, 1 Datei angehängt.' },
+          { zeit: vor(8), wer: 'Jonas Muster (Hausmeisterei)', art: 'hm', text: 'Per Email an die Hausverwaltung gemeldet.', dok: 'd1' },
+        ] },
+      { ...basis, id: '21-2026-002', personId: 'p3', titel: 'Wasserhahn in der Küche tropft',
+        beschreibung: 'Der Wasserhahn tropft dauerhaft, auch wenn er fest zugedreht ist.',
+        ort: 'Wohnung', dringlichkeit: 3, kontakt: ['email'], status: 'gemeldet', hvNr: 'HV-48213',
+        erstellt: vor(20), naechsteAbfrage: vor(6), letzteHvAktion: vor(12),
+        verlauf: [
+          { zeit: vor(20), wer: 'Aylin Probe', art: 'mieter', text: 'Meldung erstellt.' },
+          { zeit: vor(19), wer: 'Theo Vorlage (Hausmeisterei)', art: 'hm', text: 'Per Email an die Hausverwaltung gemeldet.', dok: 'd2' },
+          { zeit: vor(12), wer: 'Hausverwaltung', art: 'hv', text: 'Der Installateur ist beauftragt und meldet sich wegen eines Termins.\nVorgangsnummer der HV: HV-48213', dok: 'd3' },
+          { zeit: vor(11), wer: 'Theo Vorlage (Hausmeisterei)', art: 'hm', text: 'Nachricht an Aylin gesendet.', dok: 'd4' },
+        ] },
+      { ...basis, id: '07-2026-003', personId: 'p1', titel: 'Licht vor Top 7 flackert',
+        beschreibung: 'Die Deckenlampe vor Top 7 flackert und geht manchmal ganz aus.',
+        ort: 'Gang Stiege', dringlichkeit: 2, kontakt: ['matrix'], status: 'neu',
+        erstellt: vor(1, 3), naechsteAbfrage: vor(1, 3) + 14 * TAG, letzteHvAktion: null,
+        anhaenge: [{ id: 'a2', name: 'lampe-gang.jpg', typ: 'image/svg+xml', groesse: 51000, daten: beispielBild('Beispielfoto: Lampe im Gang', '#45508a'), von: 'Mira Beispiel', zeit: vor(1, 3) }],
+        verlauf: [{ zeit: vor(1, 3), wer: 'Mira Beispiel', art: 'mieter', text: 'Meldung erstellt, 1 Datei angehängt.' }] },
+      { ...basis, id: '35-2026-004', personId: 'p4', titel: 'Tür zum Fahrradkeller schließt nicht',
+        beschreibung: 'Die Tür fällt nicht mehr ins Schloss und steht nachts offen.',
+        ort: 'Fahrradkeller', dringlichkeit: 1, kontakt: ['email', 'matrix'], status: 'neu',
+        erstellt: vor(0, 5), naechsteAbfrage: vor(0, 5) + 14 * TAG, letzteHvAktion: null,
+        verlauf: [{ zeit: vor(0, 5), wer: 'Theo Vorlage', art: 'mieter', text: 'Meldung erstellt.' }] },
+      { ...basis, id: '21-2026-005', personId: 'p3', titel: 'Saunaofen heizt nicht auf',
+        beschreibung: 'Der Ofen bleibt lauwarm, die Kontrolllampe blinkt.',
+        ort: 'Sauna', dringlichkeit: 2, kontakt: ['email'], status: 'erledigt', hvNr: 'HV-47990',
+        erstellt: vor(40), naechsteAbfrage: null, letzteHvAktion: vor(33),
+        verlauf: [
+          { zeit: vor(40), wer: 'Aylin Probe', art: 'mieter', text: 'Meldung erstellt.' },
+          { zeit: vor(39), wer: 'Jonas Muster (Hausmeisterei)', art: 'hm', text: 'Per Email an die Hausverwaltung gemeldet.' },
+          { zeit: vor(33), wer: 'Hausverwaltung', art: 'hv', text: 'Elektriker kommt am Donnerstag.\nVorgangsnummer der HV: HV-47990' },
+          { zeit: vor(30), wer: 'Aylin Probe', art: 'mieter', text: 'Als abgeschlossen markiert: Elektriker war da, funktioniert wieder.' },
+        ] },
+  );
+  d.hvPost.push(
+      { id: 'm1', von: hv, betreff: 'AW: Schadensmeldungen Treibhaus Donaufeld', zeit: vor(0, 2), verarbeitet: false,
+        text: 'Sehr geehrte Hausmeisterei,\n\nvielen Dank für Ihre Meldungen.\n\nZu 07-2026-001 (Heizung): Wir haben die Firma für Heizungstechnik beauftragt. Der Techniker meldet sich telefonisch bei der Mieterin. Unsere Vorgangsnummer: HV-48377\n\nZu 21-2026-002 (Wasserhahn): Der Installateur kommt am kommenden Dienstag zwischen 8 und 10 Uhr. Unsere Vorgangsnummer: HV-48213\n\nMit freundlichen Grüßen\nIhre Hausverwaltung' },
+  );
+}
 
 const BEISPIEL_PERSONEN = [
   ['Lena Entwurf', '2'], ['Paul Skizze', '4'], ['Ida Modell', '11'], ['Noah Attrappe', '15'], ['Greta Platzhalter', '18'],

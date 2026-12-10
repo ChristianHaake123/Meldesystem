@@ -35,5 +35,7 @@ Texten, die per Email oder Matrix weitergegeben wird.
 `app.js` spricht ausschließlich über `DB` (und `KI`) mit den Daten. Für die Anbindung müssen deshalb nur
 diese beiden Objekte ersetzt werden.
 
+Zwei Fassungen: Hier (und auf GitHub Pages) liegt der Prototyp **mit** erfundenen Beispieldaten (`prototyp/beispiele.js`). Im Repo der Organisation (github.com/treibhausdonaufeld/meldesystem) liegt dieselbe App **ohne** Beispieldaten; sie wird mit `node fabs-export.js` dorthin übertragen.
+
 Lokal starten: Ordner `prototyp/` mit einem beliebigen statischen Webserver ausliefern,
 zum Beispiel `npx serve prototyp`.
