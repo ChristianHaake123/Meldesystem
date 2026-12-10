@@ -75,6 +75,8 @@ const BEISPIEL_HV_ANTWORTEN = [
   'Der Kostenvoranschlag liegt vor, die Freigabe erfolgt diese Woche.',
   'Das Ersatzteil ist bestellt, die Lieferzeit beträgt etwa zwei Wochen.',
 ];
+// Diese Beispiele fallen unter die Gewährleistung des Generalunternehmers (Index in BEISPIEL_MELDUNGEN)
+const BEISPIEL_GEWAEHRLEISTUNG = [1, 15, 22, 29, 37, 44];
 const BEISPIEL_ABSCHLUSS = ['Handwerker war da, funktioniert wieder.', 'Ist repariert, danke!', 'Wurde getauscht, alles in Ordnung.', 'Hat sich erledigt.'];
 
 // Ergänzt die Daten d um die weiteren Beispiele (einmalig, erkennbar an d.beispiele50)
@@ -90,7 +92,7 @@ function mehrBeispiele(d) {
   BEISPIEL_MELDUNGEN.forEach(([titel, beschreibung, ort, dringlichkeit, stand, alter, kontakt, foto], i) => {
     const p = d.personen.find(x => x.id === 'p' + (i % 25 + 6)), wer = hm[i % 2] + ' (Hausmeisterei)';
     const erstellt = jetzt - alter * TAG - (2 + i % 9) * 3600000;
-    const id = ticketNr(p.tuer, jahr, naechsteTicketNr(d.meldungen, jahr));
+    const id = ticketNr(erstellt, naechsteTicketNr(d.meldungen, new Date(erstellt).getFullYear()));
     const anhaenge = foto ? [{ id: 'b' + i, name: 'foto-' + (i + 1) + '.jpg', typ: 'image/svg+xml', groesse: 45000 + i * 700, daten: beispielBild('Beispielfoto: ' + foto, farben[i % 5]), von: p.name, zeit: erstellt }] : [];
     const verlauf = [{ zeit: erstellt, wer: p.name, art: 'mieter', text: 'Meldung erstellt' + (foto ? ', 1 Datei angehängt.' : '.') }];
     const gemeldetAm = erstellt + Math.min(TAG, (jetzt - erstellt) / 3);
@@ -104,7 +106,7 @@ function mehrBeispiele(d) {
     d.meldungen.push({
       id, personId: p.id, titel, beschreibung, ort, dringlichkeit, kontakt, status: stand === 'n' ? 'neu' : stand === 'e' ? 'erledigt' : 'gemeldet', hvNr,
       erstellt, abfrageTage: 14, naechsteAbfrage: stand === 'e' ? null : erstellt + (Math.floor((jetzt - erstellt) / (14 * TAG)) + 1) * 14 * TAG, abfrageGesendetFuer: null,
-      hvErinnerungTage: 7, hvErinnerungPause: false, letzteHvAktion, anhaenge, verlauf,
+      hvErinnerungTage: 7, hvErinnerungPause: false, letzteHvAktion, anhaenge, verlauf, gewaehrleistung: BEISPIEL_GEWAEHRLEISTUNG.includes(i),
     });
   });
   d.beispiele50 = true;

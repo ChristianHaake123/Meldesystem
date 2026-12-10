@@ -822,3 +822,29 @@ textarea { overflow: hidden; resize: none; transition: height .2s ease; }
 @media (max-width: 820px) { .such-zeile { flex-direction: column; align-items: stretch; } .such-zeile > .suche { flex: none; } .erfolge { flex: none; } .erfolg-nr { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .erfolg.auf { animation: none; } }
 @media print { .fertig-marke, .kachel-frisch, .erfolge { display: none !important; } }
+
+/* ---------- Gewährleistung GU und Reinigung ---------- */
+:root { --gw: #7a4fb0; }
+@media (prefers-color-scheme: dark) { :root { --gw: #b993ec; } }
+.gw-tag { color: var(--gw); font-weight: 700; white-space: nowrap; }
+.pill.gw-pill { background: color-mix(in srgb, var(--gw) 16%, var(--bg)); color: var(--gw); border: 1px solid color-mix(in srgb, var(--gw) 40%, transparent); font-weight: 700; }
+.wahlknopf.gw-knopf { width: 100%; border-color: color-mix(in srgb, var(--gw) 45%, transparent); color: var(--gw); }
+.wahlknopf.gw-knopf.on { background: var(--gw); border-color: var(--gw); color: #fff; }
+.gw-export { margin-left: auto; }
+.gw-erinnerung { border-left: 6px solid var(--gw); }
+.btn.reinigung-knopf { width: 100%; margin-top: 8px; }
+.btn.reinigung-knopf[disabled] { opacity: .5; cursor: not-allowed; filter: grayscale(.4); }
+
+/* ---------- Kontaktpersonen, Push-Einstellung, Info-Vorschlag ---------- */
+.zusatz-liste { display: grid; gap: 8px; }
+.zusatz-zeile { display: flex; gap: 8px; align-items: center; }
+.zusatz-zeile select { flex: 1; min-width: 0; }
+.btn.zusatz-plus { margin-top: 8px; }
+.altkontakt { margin-top: 6px; display: grid; gap: 6px; }
+.altkontakt .haken { font-size: 14px; }
+.alt-klapp > summary { list-style: none; display: inline-block; cursor: pointer; }
+.alt-klapp > summary::-webkit-details-marker { display: none; }
+.alt-klapp[open] > form { display: grid; gap: 6px; margin-top: 8px; animation: notizauf .25s ease-out; }
+.push-klapp .ruhe-zeit { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
+.push-klapp .ruhe-zeit select { width: auto; padding: 4px 6px; }
+.info-empf { display: grid; gap: 6px; max-height: 240px; overflow: auto; margin: 8px 0 12px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; }

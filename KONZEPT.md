@@ -18,7 +18,7 @@ Alle Interaktionen werden mit Datum und Uhrzeit im Verlauf der Meldung gespeiche
 - Umschalter „Meine Meldungen | Hausmeisterei“ oben in der linken Leiste, nur für die Hausmeisterei sichtbar.
 - Dringlichkeit in 3 Stufen: 1. dringend · 2. sollte bald erledigt werden · 3. hat Zeit, darf aber nicht vergessen werden.
 - Matrix als Kontaktweg schon beim Melden wählbar; der Versand über Matrix kommt später.
-- Ticketnummern (vorläufig, Vorschlag aus der Hausmeisterei vom 02.12.2026): Top der meldenden Person, Jahr, laufende Nummer im Jahr, z. B. `07-2026-052`. Ohne Top `00`, die Nummer beginnt jedes Jahr mit 001. Ältere Stände im Format `TH-JJJJ-0001` werden beim Laden umgestellt, auch in Texten und Emails.
+- Ticketnummern: Jahr-Monat-laufende Nummer, z. B. `2026-12-052` (Beschluss Hausmeistereitreffen, umgesetzt 10.12.2026). Der Monat ist der Monat der Meldung, die Nummer zählt das ganze Jahr durch und beginnt jedes Jahr mit 001. Ältere Stände (`TH-2026-0001`, `07-2026-001`) werden beim Laden nach Datum neu durchnummeriert, auch in Texten und Emails.
 - Erst Prototyp mit erfundenen Daten, dann Anbindung.
 
 ## Ergänzt am 29.11.2026 (zweite Runde)
@@ -167,6 +167,17 @@ Antworten auf die Fragen unten: SAG beim Abschluss informieren **ja**; Verbindun
 - **Bündeln erst nach der Erstmeldung:** Solange die Erstmeldung an die HV nicht verschickt ist, ist die Bündelung nicht sichtbar; erst nach dem Versand möglich.
 - **Gewährleistung:** Neues Haus, viele Mängel fallen unter die Gewährleistung des Generalunternehmers und müssen erst bis Juni 2029 repariert werden. Die Hausmeister markieren solche Meldungen, im Meldebereich und in der Kachel Bearbeitungsstand.
 - **Reinigung:** In der Kachel Maßnahmen ein zweiter Knopf „Weiterleiten an die Reiniger“, vorerst gesperrt. Die Reiniger bekommen später eine eigene Meldeliste (noch zu entwickeln).
+
+### Umgesetzt (10.12.2026)
+
+- **SAG beim Abschluss:** ganz automatisch, kurz und förmlich (`DB.hvAbschlussMelden()`). Gilt, wenn die HV die Meldung schon kennt, egal ob MelderIn oder Hausmeisterei abschließt. Betreff „Erledigt: Nummer (Ihre Nummer): Titel“, steht im Verlauf.
+- **Push bei „dringend“:** jede Person der Hausmeisterei bekommt eine eigene Matrix-Nachricht (`DB.pushDringend()`), beim Melden und wenn die meldende Person später auf dringend hochstuft. Nachtruhe stellt jeder Hausmeister in der linken Spalte selbst ein (Karte „Push“, von/bis); in dieser Zeit kommt der Push erst am Ende der Nachtruhe. Voreinstellung: keine Nachtruhe.
+- **Nachricht nach der Meldung an die HV:** Nach der Erstmeldung (einzeln aus der Meldung, gemeinsam unter „An HV melden“) und nach dem Bündeln für ein Gewerk öffnet sich „Betroffene informieren?“: MelderIn, Mitwohnende, Ansprechperson und zusätzliche Kontaktpersonen zum An- und Abwählen, ein Text mit Platzhaltern, „Senden“ oder „Nicht senden“. Bei der Person, deren Nummer an die HV geht, steht der Satz „Wir melden Deine Telefonnummer zwecks Kontaktaufnahme an die Hausverwaltung weiter.“ Nicht beim Nachfragen. Kein Haken zur Einwilligung beim Melden (Beschluss).
+- **Alternative Kontaktperson:** nur für diese Meldung, in der Hausmeisterei-Ansicht unter „Ansprechperson für HV und Firmen“: Person aus dem Haus oder frei mit Telefon, per Haken deaktivierbar, entfernbar. Sie ersetzt dann überall die Ansprechperson (auch in den Emails an die HV).
+- **Zusätzliche Kontaktperson beim Melden:** Auswahl aus der Kontaktliste, „＋ weitere“; wird beim Melden informiert, bekommt alle Nachrichten an die meldende Person mit und sieht die Meldung unter „Meine Meldungen“ (`zusatzIds`, `DB.istZusatz()`).
+- **Bündeln erst nach der Erstmeldung:** In der Pille „Nachricht an die Hausverwaltung“ fehlen die Bündel-Knöpfe, bis die Erstmeldung raus ist; vorher heißt sie „An die Hausverwaltung melden“ und enthält den Text einer Erstmeldung.
+- **Gewährleistung GU:** nur ein Markieren zur Übersicht (`gewaehrleistung`). Markieren in der Kachel Bearbeitungsstand und für mehrere in der Aktionsbox unter „Alle Meldungen“. Lila Marke in Liste und Kopf, beim Gruppieren nach Dringlichkeit eigene Gruppe „Gewährleistung GU“ mit „Liste für GU“ (Excel), Spalte in jedem Export, keine Erinnerungen an die SAG, ab 31.03.2029 Erinnerung an die Hausmeisterei (Frist 30.06.2029). Sechs Beispielmeldungen sind markiert.
+- **Reinigung:** zweiter Knopf „An die Reinigung weiterleiten“ in der Kachel Maßnahmen, gesperrt mit Hinweis „kommt später“.
 
 ## Fragen fürs Hausmeistereitreffen
 

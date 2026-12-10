@@ -46,12 +46,22 @@ function gewerkVorschlag(text) {
 
 const KARLSSON ={ id: 'p5', name: 'Karlsson vom Dach', tuer: '51', email: 'karlsson@example.org', tel: '0660 000 00 05', matrix: '@karlsson:treibhaus', hausmeisterei: false };
 
-// Ticketnummer (vorläufiges Format): Top der meldenden Person, Jahr, laufende Nummer im Jahr, z. B. 07-2026-052.
-// Top zweistellig (ohne Top „00“), laufende Nummer dreistellig, beginnt jedes Jahr wieder mit 001.
-const TICKET_MUSTER = /\b\d{2,3}-\d{4}-\d{3,}\b/g;
-function ticketNr(tuer, jahr, nr) { const t = String(tuer || '').trim(); return `${/^\d+$/.test(t) ? t.padStart(2, '0') : '00'}-${jahr}-${String(nr).padStart(3, '0')}`; }
-// nächste freie laufende Nummer im Jahr (zählt auch Nummern im alten Format TH-JJJJ-0001 mit)
-function naechsteTicketNr(meldungen, jahr) { return 1 + Math.max(0, ...meldungen.map(m => { const x = /(\d{4})-(\d+)$/.exec(m.id); return x && Number(x[1]) === jahr ? Number(x[2]) : 0; })); }
+// Ticketnummer: Jahr-Monat-laufende Nummer, z. B. 2026-12-052. Der Monat ist der Monat der Meldung,
+// die Nummer zählt das ganze Jahr durch und beginnt jedes Jahr wieder mit 001.
+const TICKET_MUSTER = /\b\d{4}-\d{2}-\d{3,}\b/g;
+function ticketNr(zeit, nr) { const d = new Date(zeit); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(nr).padStart(3, '0')}`; }
+function naechsteTicketNr(meldungen, jahr) { return 1 + Math.max(0, ...meldungen.map(m => { const x = /^(\d{4})-\d{2}-(\d+)$/.exec(m.id); return x && Number(x[1]) === jahr ? Number(x[2]) : 0; })); }
+// Alle Meldungen nach Datum neu durchnummerieren, auch in Texten und Emails: für die Beispieldaten
+// und für ältere Stände mit früheren Formaten (TH-2026-0001, 07-2026-001).
+const ALLE_NUMMERN = /TH-\d{4}-\d{4,}|\b\d{2,3}-\d{4}-\d{3,}\b|\b\d{4}-\d{2}-\d{3,}\b/g;
+function nummeriereTickets(d) {
+  const um = {}, zaehler = {};
+  [...d.meldungen].sort((a, b) => a.erstellt - b.erstellt).forEach(m => { const j = new Date(m.erstellt).getFullYear(); zaehler[j] = (zaehler[j] || 0) + 1; um[m.id] = ticketNr(m.erstellt, zaehler[j]); });
+  return JSON.parse(JSON.stringify(d).replace(ALLE_NUMMERN, x => um[x] || x));
+}
+// Gewährleistung des Generalunternehmers (GU): Mängel werden nur markiert, die Reparatur hat bis Ende Juni 2029 Zeit.
+// Ab Ende März 2029 erinnert das System an die noch offenen.
+const GW_ENDE = new Date(2029, 5, 30).getTime(), GW_ERINNERN_AB = new Date(2029, 2, 31).getTime();
 
 function startDaten() {
   const jetzt = Date.now();
@@ -79,6 +89,7 @@ function startDaten() {
       { id: 'd4', art: 'nachricht', zeit: vor(11), von: 'Theo Vorlage (Hausmeisterei)', an: 'Aylin Probe', betreff: 'Nachricht zu 21-2026-002', anhaenge: [],
         text: 'Hallo Aylin,\n\ndie Hausverwaltung hat einen Installateur beauftragt. Er meldet sich bei Dir wegen eines Termins.\n\nLiebe Grüße\nTheo (Hausmeisterei)' },
     ],
+    // Die Ticketnummern hier sind Platzhalter: startDaten() nummeriert am Ende alle Meldungen nach Datum durch.
     meldungen: [
       { ...basis, id: '07-2026-001', personId: 'p1', titel: 'Heizung im Wohnzimmer bleibt kalt',
         beschreibung: 'Der Heizkörper im Wohnzimmer wird seit drei Tagen nicht mehr warm, die anderen funktionieren. Entlüften hat nichts gebracht.',
@@ -127,7 +138,7 @@ function startDaten() {
     ],
   };
   if (typeof mehrBeispiele === 'function') mehrBeispiele(d); // weitere erfundene Meldungen aus beispiele.js (zusammen 50)
-  return d;
+  return nummeriereTickets(d);
 }
 
 const DB = {
@@ -141,14 +152,9 @@ const DB = {
   },
   // Bringt ältere gespeicherte Stände auf den aktuellen Aufbau (läuft bei jedem Laden, ändert nur bei Bedarf)
   nachziehen() {
-    // Ticketnummern im alten Format TH-JJJJ-0001 auf Top-Jahr-Nummer umstellen, auch in allen Texten und Emails
+    // Ticketnummern früherer Formate auf Jahr-Monat-Nummer umstellen (nach Datum durchnummeriert)
     let umgestellt = false;
-    if (this.d.meldungen.some(m => /^TH-\d{4}-\d+$/.test(m.id))) {
-      const um = {};
-      for (const m of this.d.meldungen) { const x = /^TH-(\d{4})-(\d+)$/.exec(m.id); if (x) um[m.id] = ticketNr(this.melder(m).tuer, Number(x[1]), Number(x[2])); }
-      this.d = JSON.parse(JSON.stringify(this.d).replace(/TH-\d{4}-\d{4,}/g, x => um[x] || x));
-      umgestellt = true;
-    }
+    if (this.d.meldungen.some(m => !/^\d{4}-\d{2}-\d{3,}$/.test(m.id))) { this.d = nummeriereTickets(this.d); umgestellt = true; }
     const d = this.d; let neu = umgestellt;
     // Top-Nummern sind reine Zahlen: ältere Beispielstände mit „1/07“ umstellen, auch in Texten
     const neuTop = { p1: '7', p2: '14', p3: '21', p4: '35' };
@@ -186,6 +192,8 @@ const DB = {
   // Ansprechperson einer Meldung für Hausverwaltung und Firmen: im Top die meldende Person,
   // auf Allgemeinflächen die Person des Raumteams, sonst die Hausmeisterei
   ansprech(m) {
+    // Von der Hausmeisterei für diese Meldung angegebene alternative Kontaktperson (lässt sich deaktivieren)
+    if (m.altKontakt && m.altKontakt.aktiv) { const p = this.person(m.altKontakt.personId) || {}; return { ...p, name: m.altKontakt.name, tel: m.altKontakt.tel || p.tel || '', rolle: 'alternative Kontaktperson' }; }
     const team = this.raumteam(m.ort);
     if (this.istTopOrt(m.ort) || (!team && this.melder(m).id !== 'aghaus')) return { ...this.melder(m), rolle: this.istTopOrt(m.ort) ? 'Top ' + this.melder(m).tuer : 'hat gemeldet' };
     const p = team && this.teamPerson(team.id);
@@ -248,7 +256,9 @@ const DB = {
   vorname(p) { return p.vornamen || p.name.split(' ')[0]; },
   meldung(id) { return this.d.meldungen.find(m => m.id === id); },
   // eigene Meldungen und die der Mitwohnenden im selben Top (Allgemeinflächen nur bei der meldenden Person)
-  meldungenVon(personId) { return this.d.meldungen.filter(m => this.gehoertZu(m, personId) || this.wohntMit(m, personId)); },
+  meldungenVon(personId) { return this.d.meldungen.filter(m => this.gehoertZu(m, personId) || this.wohntMit(m, personId) || this.istZusatz(m, personId)); },
+  // Zusätzliche Kontaktperson: beim Melden angegeben, bekommt alle Nachrichten und sieht die Meldung unter „Meine Meldungen“
+  istZusatz(m, personId) { return (m.zusatzIds || []).includes(personId); },
   dokument(id) { return this.d.dokumente.find(x => x.id === id); },
   anhang(id) { for (const m of this.d.meldungen) { const a = m.anhaenge.find(x => x.id === id); if (a) return a; } return (this.d.extraAnhaenge || []).find(x => x.id === id); },
 
@@ -276,7 +286,7 @@ const DB = {
       if (gelb) vermerk += ' In der Liste gelb markiert, deshalb als dringend übernommen.';
       if (erledigt) vermerk += ' In der Liste als erledigt gekennzeichnet.';
       const m = {
-        id: ticketNr(e.top, new Date(jetzt).getFullYear(), naechsteTicketNr(this.d.meldungen, new Date(jetzt).getFullYear())),
+        id: ticketNr(jetzt, naechsteTicketNr(this.d.meldungen, new Date(jetzt).getFullYear())),
         personId: ids[0] || 'aghaus', mitIds: ids.slice(1), name: e.top && !namen.length ? `Top ${e.top} (niemand zugeordnet)` : '', tuer: e.top ? String(e.top) : '',
         titel: kurz(text), beschreibung: text, ort: e.top ? 'Wohnung' : e.ort, dringlichkeit: gelb ? 1 : 2, kontakt: ['email'],
         status: erledigt ? 'erledigt' : 'neu', hvNr: '', erstellt: jetzt, abfrageTage: 14, naechsteAbfrage: erledigt ? null : jetzt + 14 * TAG, abfrageGesendetFuer: null,
@@ -332,13 +342,13 @@ const DB = {
 
   neueMeldung(person, f, anhaenge) {
     const jetzt = this.jetzt();
-    const jahr = new Date(jetzt).getFullYear(), id = ticketNr(f.tuer || person.tuer, jahr, naechsteTicketNr(this.d.meldungen, jahr));
+    const id = ticketNr(jetzt, naechsteTicketNr(this.d.meldungen, new Date(jetzt).getFullYear()));
     const m = {
       id, personId: person.id, name: (f.name || '').trim(), tuer: (f.tuer || '').trim(), titel: f.titel, beschreibung: f.beschreibung, ort: f.ort,
       dringlichkeit: Number(f.dringlichkeit), kontakt: f.kontakt, status: 'neu', hvNr: '',
       erstellt: jetzt, abfrageTage: 14, naechsteAbfrage: jetzt + 14 * TAG, abfrageGesendetFuer: null,
       hvErinnerungTage: 7, hvErinnerungPause: false, letzteHvAktion: null, anhaenge: anhaenge || [], verlauf: [],
-      gewerk: gewerkVorschlag(f.titel + ' ' + f.beschreibung), gesehenHm: false,
+      gewerk: gewerkVorschlag(f.titel + ' ' + f.beschreibung), gesehenHm: false, zusatzIds: f.zusatz || [],
     };
     this.eintrag(m, m.name || person.name, 'mieter', 'Meldung erstellt' + (m.anhaenge.length ? `, ${m.anhaenge.length} ${m.anhaenge.length === 1 ? 'Datei' : 'Dateien'} angehängt.` : '.'));
     this.d.meldungen.push(m);
@@ -385,6 +395,26 @@ const DB = {
     m.status = 'erledigt'; m.naechsteAbfrage = null;
     m.abschluss = { zeit: this.jetzt(), wer: person.name, personId: person.id, notiz: (notiz || '').trim(), gesehen: false, weg: [] };
   },
+  // Abschluss automatisch an die Hausverwaltung melden, wenn sie die Meldung kennt (kurz und förmlich)
+  hvAbschlussMelden(m) {
+    if (!this.hvNachrichtRaus(m)) return;
+    const e = this.d.einstellungen, nr = m.hvNr ? ` (Ihre Nummer: ${m.hvNr})` : '', ort = m.ort + (this.istTopOrt(m.ort) ? ', Top ' + this.melder(m).tuer : '');
+    const dok = this.neuesDokument({ art: 'email', von: e.absender, an: e.hvEmail, betreff: `Erledigt: ${m.id}${nr}: ${m.titel}`,
+      text: `Sehr geehrte Damen und Herren,\n\ndie Meldung ${m.id}${nr} „${m.titel}“ (${ort}) ist erledigt und wurde bei uns abgeschlossen.\n\nMit freundlichen Grüßen\nHausmeisterei Treibhaus Donaufeld` });
+    this.eintrag(m, 'Meldesystem', 'system', 'Abschluss automatisch an die Hausverwaltung gemeldet.', dok);
+  },
+  // Push über Matrix an jede Person der Hausmeisterei, wenn eine Meldung als dringend eingestuft wird.
+  // Wer Nachtruhe eingestellt hat, bekommt ihn in dieser Zeit erst an deren Ende.
+  pushDringend(m) {
+    const hm = this.d.personen.filter(p => p.hausmeisterei); if (!hm.length) return;
+    const jetzt = new Date(this.jetzt()), std = jetzt.getHours() + jetzt.getMinutes() / 60;
+    const ruht = p => { const r = p.nachtruhe; if (!r || !r.an) return false; return r.von > r.bis ? std >= r.von || std < r.bis : std >= r.von && std < r.bis; };
+    const sofort = hm.filter(p => !ruht(p)), spaeter = hm.filter(ruht), w = this.melder(m), ort = m.ort + (this.istTopOrt(m.ort) ? ', Top ' + w.tuer : '');
+    const dok = this.neuesDokument({ art: 'nachricht', von: 'Meldesystem', an: hm.map(p => p.name).join(', '), betreff: `Dringend: ${m.id}`,
+      text: `🚨 Dringende Meldung ${m.id}\n${m.titel}\nOrt: ${ort}\nGemeldet von ${w.name}\n\n${m.beschreibung}` });
+    const vn = p => p.name.split(' ')[0], teile = [sofort.length ? this.reihe(sofort.map(vn)) + ' sofort' : '', ...spaeter.map(p => `${vn(p)} um ${String(p.nachtruhe.bis).padStart(2, '0')}:00 Uhr (Nachtruhe)`)].filter(Boolean);
+    this.eintrag(m, 'Meldesystem', 'system', `Dringend: Push über Matrix an die Hausmeisterei, ${teile.join(', ')}.`, dok);
+  },
   erfolge(personId) {
     const jetzt = this.jetzt();
     return this.d.meldungen.filter(m => m.status === 'erledigt' && m.abschluss && jetzt - m.abschluss.zeit < this.ERFOLG_TAGE * TAG && !m.abschluss.weg.includes(personId))
@@ -393,9 +423,10 @@ const DB = {
   // MieterInnen können ihre Meldung nur bearbeiten, solange sie offen und noch nicht an die Hausverwaltung gemeldet ist
   bearbeitbar(m) { return m.status !== 'erledigt' && !this.hvNachrichtRaus(m); },
   hvNachrichtRaus(m) { return m.verlauf.some(v => v.art === 'hm' && /an die Hausverwaltung (gemeldet|gesendet)/.test(v.text)); },
+  gwOffen() { return this.d.meldungen.filter(m => m.gewaehrleistung && m.status !== 'erledigt'); },
   // Erinnerungen für die Hausmeisterei: gemeldet, aber seit X Tagen nichts von der HV
   faelligeHvErinnerungen() {
-    return this.d.meldungen.filter(m => m.status === 'gemeldet' && !m.hvErinnerungPause && this.hvNachrichtRaus(m)
+    return this.d.meldungen.filter(m => m.status === 'gemeldet' && !m.hvErinnerungPause && !m.gewaehrleistung && this.hvNachrichtRaus(m)
       && m.letzteHvAktion && m.letzteHvAktion + m.hvErinnerungTage * TAG <= this.jetzt());
   },
 };
