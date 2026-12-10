@@ -154,15 +154,29 @@ Die rechte Spalte besteht aus einzelnen Kacheln; alles speichert sofort, einen S
 - Referenz-Emails für den Ton der Entwürfe folgen.
 - Altbestand an Meldungen (bisher per Email) folgt; bis dahin erfundene Beispiele.
 
+## Ergebnisse des Hausmeistereitreffens (eingetragen 10.12.2026)
+
+Antworten auf die Fragen unten: SAG beim Abschluss informieren **ja**; Verbindung zu den Emails des Vorstands **noch zu klären**. Neu beschlossen bzw. gewünscht:
+
+- **Push bei „dringend“:** Stuft die meldende Person eine Meldung als dringend ein, bekommen die Hausmeister eine Push-Benachrichtigung über Matrix.
+- **Nachricht nach der Meldung an die HV:** Direkt nach der Meldung an die HV schlägt das System eine Nachricht an die betroffenen Personen (MelderIn, Ansprechperson) vor. Ein Hausmeister bearbeitet und schickt sie ab oder lehnt sie ab; nichts geht automatisch raus.
+- **Telefonnummer:** In dieser Nachricht (nach Meldung an HV oder Gewerk) steht: „Wir melden Deine Telefonnummer zwecks Kontaktaufnahme an die Hausverwaltung weiter.“
+- **Alternative Kontaktperson:** Die Hausmeisterei kann eine andere Kontaktperson angeben und wieder deaktivieren.
+- **Zusätzliche Kontaktperson beim Melden:** Im Formular „Neue Meldung“ gibt es „Zusätzliche Kontaktperson informieren“: eine Person aus der Kontaktliste wählen, mit Plus weitere.
+- **Ticketnummer:** Jahr/Monat/fortlaufende Nummer (ersetzt Top-Jahr-Nummer).
+- **Bündeln erst nach der Erstmeldung:** Solange die Erstmeldung an die HV nicht verschickt ist, ist die Bündelung nicht sichtbar; erst nach dem Versand möglich.
+- **Gewährleistung:** Neues Haus, viele Mängel fallen unter die Gewährleistung des Generalunternehmers und müssen erst bis Juni 2029 repariert werden. Die Hausmeister markieren solche Meldungen, im Meldebereich und in der Kachel Bearbeitungsstand.
+- **Reinigung:** In der Kachel Maßnahmen ein zweiter Knopf „Weiterleiten an die Reiniger“, vorerst gesperrt. Die Reiniger bekommen später eine eigene Meldeliste (noch zu entwickeln).
+
 ## Fragen fürs Hausmeistereitreffen
 
-- Automatisch die SAG informieren, wenn ein Fall abgeschlossen ist? Derzeit geht beim Abschließen nichts automatisch raus; die SAG erfährt es nur über „Nachricht an die Hausverwaltung“. (notiert 02.12.2026)
-- Brauchen wir eine Verbindung der Emails vom Vorstand an die HV (z. B. Heizungsproblematik)? Falls ja, wie könnte sie aussehen? (notiert 02.12.2026) Denkbare Wege als Gesprächsgrundlage:
+- Automatisch die SAG informieren, wenn ein Fall abgeschlossen ist? Derzeit geht beim Abschließen nichts automatisch raus; die SAG erfährt es nur über „Nachricht an die Hausverwaltung“. (notiert 02.12.2026) → **Ja** (Treffen).
+- Brauchen wir eine Verbindung der Emails vom Vorstand an die HV (z. B. Heizungsproblematik)? Falls ja, wie könnte sie aussehen? (notiert 02.12.2026) → **noch zu klären** (Treffen). Denkbare Wege als Gesprächsgrundlage:
   - **Nur sichtbar machen:** Der Vorstand setzt das Postfach der Hausmeisterei in CC. Die Hausmeisterei trägt Wichtiges von Hand in die passende Meldung ein.
   - **In den Verlauf übernehmen:** Emails, die eine Ticketnummer im Betreff tragen (oder an das Meldesystem weitergeleitet werden), landen automatisch im Verlauf der Meldung, so wie die Antworten der HV.
   - **Eigener Vorgang für Hausthemen:** Ein übergeordneter Vorgang „Heizung“ beim Vorstand, mit dem alle Einzelmeldungen dazu verknüpft sind. Die Hausmeisterei sieht den Stand des Vorstands, die MieterInnen bekommen eine gemeinsame Info.
   - **Getrennt lassen:** Vorstandsthemen bleiben außerhalb; in betroffenen Meldungen steht nur ein Hinweis „wird vom Vorstand mit der HV geklärt“.
-- Fehlt Euch sonst noch etwas? (notiert 02.12.2026)
+- Fehlt Euch sonst noch etwas? (notiert 02.12.2026) → siehe „Ergebnisse des Hausmeistereitreffens“.
 
 ## Prototyp
 
